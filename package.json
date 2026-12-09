@@ -20,7 +20,9 @@
     "test:edge": "node scripts/edge-cases.mjs",
     "test:prod": "node scripts/prod-gates-test.mjs",
     "test:password": "node scripts/password-flow-test.mjs",
-    "test:games": "node scripts/game-clock-test.mjs"
+    "test:games": "node scripts/game-clock-test.mjs",
+    "test:multitenant": "node scripts/multitenant-test.mjs",
+    "test:attack": "node scripts/attack-test.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.14",
