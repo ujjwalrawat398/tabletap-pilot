@@ -87,6 +87,19 @@ const PRESETS: Record<string, Note[]> = {
 export type SoundName = keyof typeof PRESETS;
 
 export function playSound(name: string, volume = 0.3) {
+  // Uploaded custom sound (stored as a data URL in settings): play the file.
+  if (name.startsWith('data:audio')) {
+    try {
+      const el = new Audio(name);
+      el.volume = Math.min(1, Math.max(0.05, volume));
+      void el.play().catch(() => {
+        /* audio still locked — the staff screen's Enable sound button unlocks it */
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const notes = PRESETS[name] ?? PRESETS.chime;
   if (!ctx) {
     // try to create on demand; will stay silent until a gesture unlocks it
