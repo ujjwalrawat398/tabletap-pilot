@@ -7,6 +7,12 @@ import { createClient } from '@supabase/supabase-js';
 import { timingSafeEqual } from 'node:crypto';
 import { LOGIN_RATE_LIMIT } from '@/lib/constants';
 import { hashPassword, passwordProblem, verifyPassword } from '@/lib/password';
+import {
+  effectiveStatus,
+  getRestaurantSubscription,
+  isSubscriptionActive,
+  SubscriptionError,
+} from '@/server/subscription';
 
 export { hashPassword, passwordProblem, verifyPassword };
 
@@ -64,7 +70,7 @@ function supabaseAuthClient() {
 // ---------------------------------------------------------------- login
 export type LoginResult =
   | { ok: true; user: StaffUser; session?: { access_token: string; refresh_token: string } }
-  | { ok: false; error: string; status?: number };
+  | { ok: false; error: string; status?: number; code?: string };
 
 export async function loginStaff(email: string, password: string, ip: string): Promise<LoginResult> {
   const normalizedEmail = email.trim().toLowerCase();
@@ -107,6 +113,17 @@ export async function loginStaff(email: string, password: string, ip: string): P
   );
   if (!profile) return { ok: false, error: 'No staff profile found for this account.', status: 403 };
   if (!profile.is_active) return { ok: false, error: 'This account is disabled. Contact the owner.', status: 403 };
+
+  // Subscription gate: a cancelled / suspended / expired restaurant cannot
+  // sign anyone in — not even its owner. Reactivation restores access.
+  const subscription = await getRestaurantSubscription(profile.restaurant_id);
+  if (!subscription || !isSubscriptionActive(subscription)) {
+    const err = new SubscriptionError(
+      subscription?.name ?? profile.restaurant_name,
+      subscription ? effectiveStatus(subscription) : 'cancelled',
+    );
+    return { ok: false, error: err.message, status: 403, code: err.code };
+  }
 
   const user: StaffUser = {
     id: profile.id,
@@ -155,8 +172,26 @@ export async function clearStaffCookie() {
   jar.delete(STAFF_COOKIE);
 }
 
-/** Reads + validates the staff cookie against the live database row. */
+/**
+ * Reads + validates the staff cookie against the live database row.
+ * Returns null when there is no session OR when the restaurant's
+ * subscription stopped being active — a cancelled restaurant's staff are
+ * signed out everywhere, immediately, without waiting for the cookie to
+ * expire.
+ */
 export async function getStaffUser(): Promise<StaffUser | null> {
+  const status = await getStaffUserWithStatus();
+  return status && 'user' in status ? status.user : null;
+}
+
+/**
+ * Same as getStaffUser(), but distinguishes "no session" from "session is
+ * fine but the restaurant's subscription is inactive", so pages can show
+ * the subscription-inactive screen instead of bouncing to the login form.
+ */
+export async function getStaffUserWithStatus(): Promise<
+  { user: StaffUser } | { inactive: true; restaurantName: string } | null
+> {
   const jar = await cookies();
   const raw = jar.get(STAFF_COOKIE)?.value;
   if (!raw) return null;
@@ -164,29 +199,15 @@ export async function getStaffUser(): Promise<StaffUser | null> {
   if (!payload || payload.exp < Date.now()) return null;
 
   const profile = await db.one<any>(
-    `select p.*, r.name as restaurant_name, r.accent_color, r.currency
+    `select p.*, r.name as restaurant_name, r.accent_color, r.currency,
+            r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at
        from staff_profiles p join restaurants r on r.id = p.restaurant_id
       where p.id = $1 and p.is_active`,
     [payload.sub],
   );
   if (!profile) return null;
-  // role changes take effect immediately
-  if (profile.role !== payload.role || profile.restaurant_id !== payload.rid) {
-    const user: StaffUser = {
-      id: profile.id,
-      user_id: profile.user_id,
-      restaurant_id: profile.restaurant_id,
-      email: profile.email,
-      full_name: profile.full_name,
-      role: profile.role,
-      restaurant_name: profile.restaurant_name,
-      accent_color: profile.accent_color,
-      currency: profile.currency,
-    };
-    await setStaffCookie(user);
-    return user;
-  }
-  return {
+
+  const user: StaffUser = {
     id: profile.id,
     user_id: profile.user_id,
     restaurant_id: profile.restaurant_id,
@@ -197,6 +218,24 @@ export async function getStaffUser(): Promise<StaffUser | null> {
     accent_color: profile.accent_color,
     currency: profile.currency,
   };
+
+  // Subscription gate (see getStaffUser): an inactive subscription ends the
+  // session on the spot, even mid-shift.
+  if (
+    !isSubscriptionActive({
+      is_active: profile.restaurant_is_active,
+      subscription_status: profile.subscription_status,
+      plan_ends_at: profile.plan_ends_at,
+    })
+  ) {
+    return { inactive: true, restaurantName: profile.restaurant_name };
+  }
+
+  // role changes take effect immediately
+  if (profile.role !== payload.role || profile.restaurant_id !== payload.rid) {
+    await setStaffCookie(user);
+  }
+  return { user };
 }
 
 export async function requireStaff(roles?: Role[]): Promise<StaffUser> {

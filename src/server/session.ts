@@ -4,6 +4,7 @@ import { db } from '@/server/db';
 import { newSessionToken, sha256 } from '@/lib/crypto';
 import { HARD_CAP_HOURS, SESSION_TTL_HOURS } from '@/lib/constants';
 import { isSupabaseMode } from '@/lib/env';
+import { effectiveStatus, isSubscriptionActive } from '@/server/subscription';
 
 export const SESSION_COOKIE = 'tt_session';
 const GUEST_COOKIE = 'tt_guest';
@@ -60,7 +61,7 @@ const cookieOptions = {
   path: '/',
 };
 
-/** Looks up the table by its long random public code. */
+/** Looks up the table by its long random public code. Only for restaurants whose subscription is active. */
 export async function findTableByCode(tableCode: string) {
   return db.one<{
     id: string;
@@ -75,9 +76,74 @@ export async function findTableByCode(tableCode: string) {
     `select t.id, t.restaurant_id, t.table_code, t.number, t.label, t.status, t.is_active,
             r.slug as restaurant_slug
        from tables t join restaurants r on r.id = t.restaurant_id
-      where t.table_code = $1 and t.is_active and r.is_active`,
+      where t.table_code = $1 and t.is_active and r.is_active
+        and r.subscription_status = 'active'
+        and (r.plan_ends_at is null or r.plan_ends_at > now())`,
     [tableCode],
   );
+}
+
+export type TableWithSubscription = {
+  id: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  table_code: string;
+  number: number;
+  label: string | null;
+  status: string;
+  is_active: boolean;
+  active: boolean;
+  effectiveStatus: 'active' | 'suspended' | 'cancelled' | 'expired';
+};
+
+/**
+ * Like findTableByCode, but returns the table even when the restaurant's
+ * subscription is inactive, so the guest page can show the
+ * "subscription inactive" screen instead of a 404. Returns null only when
+ * the table code itself does not exist.
+ */
+export async function findTableByCodeWithStatus(tableCode: string): Promise<TableWithSubscription | null> {
+  const row = await db.one<{
+    id: string;
+    restaurant_id: string;
+    restaurant_name: string;
+    table_code: string;
+    number: number;
+    label: string | null;
+    status: string;
+    is_active: boolean;
+    restaurant_is_active: boolean;
+    subscription_status: 'active' | 'suspended' | 'cancelled';
+    plan_ends_at: string | null;
+  }>(
+    `select t.id, t.restaurant_id, r.name as restaurant_name, t.table_code, t.number,
+            t.label, t.status, t.is_active,
+            r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at
+       from tables t join restaurants r on r.id = t.restaurant_id
+      where t.table_code = $1 and t.is_active`,
+    [tableCode],
+  );
+  if (!row) return null;
+  return {
+    id: row.id,
+    restaurant_id: row.restaurant_id,
+    restaurant_name: row.restaurant_name,
+    table_code: row.table_code,
+    number: row.number,
+    label: row.label,
+    status: row.status,
+    is_active: row.is_active,
+    active: isSubscriptionActive({
+      is_active: row.restaurant_is_active,
+      subscription_status: row.subscription_status,
+      plan_ends_at: row.plan_ends_at,
+    }),
+    effectiveStatus: effectiveStatus({
+      is_active: row.restaurant_is_active,
+      subscription_status: row.subscription_status,
+      plan_ends_at: row.plan_ends_at,
+    }),
+  };
 }
 
 /**
@@ -180,6 +246,7 @@ export async function getSessionFromCookie(tableCode?: string): Promise<TableSes
                r.name as restaurant_name, r.slug as restaurant_slug, r.accent_color,
                r.currency, r.logo_url, r.wifi_ssid, r.wifi_password, r.google_review_url,
                r.timezone, d.guest_no,
+               r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at,
                (s.closed_at is not null) as is_closed,
                (coalesce(s.hard_expires_at, s.created_at + interval '4 hours') <= now()) as over_cap,
                (s.last_activity_at < now() - make_interval(mins => r.session_idle_minutes)) as is_idle
@@ -195,6 +262,7 @@ export async function getSessionFromCookie(tableCode?: string): Promise<TableSes
                r.name as restaurant_name, r.slug as restaurant_slug, r.accent_color,
                r.currency, r.logo_url, r.wifi_ssid, r.wifi_password, r.google_review_url,
                r.timezone, 1 as guest_no,
+               r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at,
                (s.closed_at is not null) as is_closed,
                (coalesce(s.hard_expires_at, s.created_at + interval '4 hours') <= now()) as over_cap,
                (s.last_activity_at < now() - make_interval(mins => r.session_idle_minutes)) as is_idle
@@ -207,6 +275,19 @@ export async function getSessionFromCookie(tableCode?: string): Promise<TableSes
     [hash],
   );
   if (!row) return null;
+  // Subscription gate: a session for a cancelled / suspended / expired
+  // restaurant is dead the moment the super admin flips the switch — the
+  // guest is sent back to the landing page, which shows the inactive
+  // screen instead of the code form.
+  if (
+    !isSubscriptionActive({
+      is_active: row.restaurant_is_active,
+      subscription_status: row.subscription_status,
+      plan_ends_at: row.plan_ends_at,
+    })
+  ) {
+    return null;
+  }
   if (row.is_closed || row.over_cap || row.is_idle) {
     // Close it for real so the guest is told once, and reports stay honest.
     if (!row.is_closed) {
