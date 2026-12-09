@@ -13,6 +13,7 @@ import type { StaffUser } from '@/types';
 import {
   Palette,
   Save,
+  Upload,
   Volume2,
   Wifi,
   Star,
@@ -21,6 +22,7 @@ import {
   Percent,
   KeyRound,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 
 type Restaurant = {
@@ -55,6 +57,40 @@ type Settings = {
 };
 
 const ACCENTS = ['#e85d2a', '#0f766e', '#7c3aed', '#b91c1c', '#1d4ed8', '#166534', '#a16207', '#be185d'];
+
+/** Downscale an uploaded logo to max 512px on its long edge, JPEG, ~200KB max. */
+async function downscaleLogo(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const max = 512;
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    for (const q of [0.82, 0.68, 0.55, 0.4]) {
+      const url = canvas.toDataURL('image/jpeg', q);
+      if (url.length <= 280_000 || q === 0.4) return url;
+    }
+    return canvas.toDataURL('image/jpeg', 0.4);
+  } finally {
+    bitmap.close();
+  }
+}
+
+/** Read a file as a data URL (used for custom alert sounds). */
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Could not read the file'));
+    reader.readAsDataURL(file);
+  });
+}
 
 export function AdminSettings({
   user,
@@ -180,6 +216,57 @@ export function AdminSettings({
     playSound(sounds[event], 0.35);
   }
 
+  const logoInputRef = React.useRef<HTMLInputElement>(null);
+  const soundInputRef = React.useRef<HTMLInputElement>(null);
+  const [soundUploadFor, setSoundUploadFor] = React.useState<SoundEvent | null>(null);
+
+  const isCustomSound = (value: string) => value.startsWith('data:audio');
+
+  async function onLogoFile(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      push('Pick an image file', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      push('That image is over 5 MB — pick a smaller one', 'error');
+      return;
+    }
+    try {
+      const dataUrl = await downscaleLogo(file);
+      setForm({ ...form, logoUrl: dataUrl });
+      push('Logo ready — press Save all settings to apply it', 'success');
+    } catch {
+      push('Could not read that image', 'error');
+    }
+  }
+
+  async function onSoundFile(file: File | undefined) {
+    if (!file || !soundUploadFor) return;
+    const event = soundUploadFor;
+    setSoundUploadFor(null);
+    if (!file.type.startsWith('audio/')) {
+      push('Pick an audio file', 'error');
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      push('Keep the sound under 1 MB', 'error');
+      return;
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setSounds({ ...sounds, [event]: dataUrl });
+      push('Custom sound ready — press Save all settings to apply it', 'success');
+    } catch {
+      push('Could not read that audio file', 'error');
+    }
+  }
+
+  function removeCustomSound(event: SoundEvent) {
+    setSounds({ ...sounds, [event]: SOUND_OPTIONS[event][0] });
+    push('Custom sound removed — back to the built-in sound', 'success');
+  }
+
   return (
     <AdminShell user={user}>
       <div className="space-y-4">
@@ -206,6 +293,53 @@ export function AdminSettings({
                 onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
                 placeholder="https://…/logo.png"
                 className="mt-1"
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {form.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={form.logoUrl}
+                    alt="Logo preview"
+                    className="h-12 w-12 rounded-xl border border-border bg-white object-contain p-1"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-dashed border-border text-[10px] text-muted-foreground">
+                    No logo
+                  </div>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => logoInputRef.current?.click()}
+                >
+                  <Upload className="h-4 w-4" /> Upload logo
+                </Button>
+                {form.logoUrl && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-destructive/40 text-destructive"
+                    onClick={() => setForm({ ...form, logoUrl: '' })}
+                  >
+                    <X className="h-4 w-4" /> Remove
+                  </Button>
+                )}
+                <span className="text-[11px] text-muted-foreground">
+                  JPG/PNG from your phone or computer — resized to 512px. Or paste a link above.
+                </span>
+              </div>
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                aria-label="Upload a logo image"
+                onChange={(e) => {
+                  void onLogoFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
             </div>
             <div>
@@ -381,26 +515,76 @@ export function AdminSettings({
             <Volume2 className="h-4 w-4" /> Staff alert sounds
           </h2>
           <div className="mt-2 space-y-2">
-            {(Object.keys(SOUND_OPTIONS) as SoundEvent[]).map((event) => (
-              <div key={event} className="flex items-center gap-2">
-                <span className="flex-1 text-sm capitalize">{event.replace('_', ' ')}</span>
-                <Select
-                  value={sounds[event]}
-                  onChange={(e) => setSounds({ ...sounds, [event]: e.target.value })}
-                  className="h-9 w-32 text-xs"
-                  aria-label={`Sound for ${event}`}
-                >
-                  {SOUND_OPTIONS[event].map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </Select>
-                <Button size="sm" variant="outline" onClick={() => testSound(event)}>
-                  Test
-                </Button>
-              </div>
-            ))}
+            {(Object.keys(SOUND_OPTIONS) as SoundEvent[]).map((event) => {
+              const custom = isCustomSound(sounds[event]);
+              return (
+                <div key={event} className="space-y-1.5 rounded-xl bg-secondary/60 p-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex-1 text-sm capitalize">{event.replace('_', ' ')}</span>
+                    <Select
+                      value={custom ? '__custom' : sounds[event]}
+                      onChange={(e) => {
+                        if (e.target.value !== '__custom') {
+                          setSounds({ ...sounds, [event]: e.target.value });
+                        }
+                      }}
+                      className="h-9 w-32 text-xs"
+                      aria-label={`Sound for ${event}`}
+                    >
+                      {custom && <option value="__custom">Custom uploaded ✓</option>}
+                      {SOUND_OPTIONS[event].map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </Select>
+                    <Button size="sm" variant="outline" onClick={() => testSound(event)}>
+                      Test
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSoundUploadFor(event);
+                        soundInputRef.current?.click();
+                      }}
+                    >
+                      <Upload className="h-4 w-4" /> Upload sound
+                    </Button>
+                    {custom && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="border-destructive/40 text-destructive"
+                        onClick={() => removeCustomSound(event)}
+                      >
+                        <X className="h-4 w-4" /> Remove custom
+                      </Button>
+                    )}
+                    <span className="text-[11px] text-muted-foreground">
+                      {custom
+                        ? 'Your uploaded sound plays for staff.'
+                        : 'Audio file, under 1 MB — or pick a built-in sound above.'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            <input
+              ref={soundInputRef}
+              type="file"
+              accept="audio/*"
+              className="hidden"
+              aria-label="Upload a custom alert sound"
+              onChange={(e) => {
+                void onSoundFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
           </div>
         </section>
 

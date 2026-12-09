@@ -111,6 +111,11 @@ export function AdminMenu({
 
   const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? '—';
 
+  // categories with no items never show on the guest menu — say so next to the list
+  const emptyCategories = categories.filter(
+    (c) => items.filter((i) => i.category_id === c.id).length === 0,
+  );
+
   return (
     <AdminShell user={user}>
       <div className="space-y-3">
@@ -162,10 +167,20 @@ export function AdminMenu({
           </button>
         </div>
 
+        {emptyCategories.length > 0 && (
+          <p className="rounded-lg bg-secondary px-3 py-2 text-[11px] text-muted-foreground">
+            Empty: {emptyCategories.map((c) => c.name).join(', ')} — no items yet, so{' '}
+            {emptyCategories.length === 1 ? 'it does' : 'they do'} not appear on the guest menu.
+            Add an item for a category to make it show up.
+          </p>
+        )}
+
         <div className="space-y-2">
           {filtered.length === 0 && (
             <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              No items yet. Add your first dish.
+              {activeCategory === 'all'
+                ? 'No items yet. Add your first dish.'
+                : `No items in ${categoryName(activeCategory)} yet — add an item for this category to appear on the guest menu.`}
             </p>
           )}
 

@@ -542,7 +542,19 @@ export function WaiterBoard({
         <section>
           <h2 className="text-sm font-bold">Tables</h2>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {data.tables.map((table) => (
+            {data.tables.map((table) => {
+              // open calls on this table, oldest first — so the tile can say what
+              // the call is about instead of just "Called"
+              const callsForTable = data.calls.filter((c) => c.table_number === table.number);
+              const firstCall = [...callsForTable].sort(
+                (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+              )[0];
+              const callDetail = firstCall
+                ? `${firstCall.type === 'bill' ? 'Bill' : 'Waiter'} · ${timeAgo(firstCall.created_at, now)} ago${
+                    callsForTable.length > 1 ? ` · +${callsForTable.length - 1} more` : ''
+                  }`
+                : null;
+              return (
               <button
                 key={table.id}
                 type="button"
@@ -551,15 +563,21 @@ export function WaiterBoard({
                   'flex min-h-[84px] flex-col items-start justify-between rounded-2xl border-2 p-2.5 text-left transition active:scale-[.98]',
                   tableTone(table),
                 )}
-                aria-label={`Table ${table.number}, ${tableLabel(table)}`}
+                aria-label={`Table ${table.number}, ${tableLabel(table)}${callDetail ? `, ${callDetail}` : ''}`}
+                title={callDetail ? `Table ${table.number} — ${callDetail}` : `Table ${table.number}, ${tableLabel(table)}`}
               >
                 <span className="text-lg font-black leading-none">{table.number}</span>
                 <span className="text-[10px] font-bold uppercase tracking-wide">{tableLabel(table)}</span>
-                {table.session_id && (
-                  <span className="text-[9px] opacity-80">{money(table.revenue)}</span>
+                {callDetail ? (
+                  <span className="text-[10px] font-semibold opacity-90">{callDetail}</span>
+                ) : (
+                  table.session_id && (
+                    <span className="text-[9px] opacity-80">{money(table.revenue)}</span>
+                  )
                 )}
               </button>
-            ))}
+              );
+            })}
           </div>
         </section>
 

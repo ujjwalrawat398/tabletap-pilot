@@ -78,7 +78,7 @@ export function RestaurantGameBanner() {
             {game.tableFull ? 'Your table already has 2 players' : 'Win a prize for your table · tap to join'}
           </p>
         </div>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : !game.tableFull && <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">Join</span>}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : !game.tableFull && <span className="shrink-0 rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-bold text-white shadow">Join</span>}
       </button>
     );
   }

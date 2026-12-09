@@ -152,9 +152,29 @@ export const otpRaiseSchema = z.object({
   tableId: uuidSchema,
 });
 
+/** A staff alert sound: a built-in preset name, or an uploaded audio file stored as a data URL. */
+const soundValueSchema = z
+  .string()
+  .max(1_500_000)
+  .refine(
+    (v) => /^[a-z0-9_-]+$/i.test(v) || v.startsWith('data:audio/'),
+    'Use a built-in sound or upload an audio file',
+  );
+
+/** A logo: an http(s) link, or an uploaded image stored as a data URL (downscaled to ~512px). */
+const logoUrlSchema = z
+  .string()
+  .max(400_000)
+  .refine(
+    (v) => v.length === 0 || v.startsWith('data:image/') || /^https?:\/\/\S+$/.test(v),
+    'Use an http(s) link or upload an image',
+  )
+  .optional()
+  .nullable();
+
 export const settingsSchema = z.object({
   name: z.string().min(1).max(120).optional(),
-  logoUrl: z.string().url().max(500).optional().nullable(),
+  logoUrl: logoUrlSchema,
   accentColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour like #e85d2a')
@@ -171,11 +191,11 @@ export const settingsSchema = z.object({
   serviceChargePercent: z.number().min(0).max(20).optional(),
   sounds: z
     .object({
-      new_order: z.string().max(20),
-      waiter_call: z.string().max(20),
-      bill_request: z.string().max(20),
-      order_ready: z.string().max(20),
-      otp_request: z.string().max(20).optional(),
+      new_order: soundValueSchema,
+      waiter_call: soundValueSchema,
+      bill_request: soundValueSchema,
+      order_ready: soundValueSchema,
+      otp_request: soundValueSchema.optional(),
     })
     .optional(),
   otp: z

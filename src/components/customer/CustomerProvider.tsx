@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { api, ApiError } from '@/lib/api-client';
 import { dict, LocaleContext, type Locale } from '@/lib/i18n';
+import { FloatingGameJoinChip } from '@/components/customer/FloatingGameJoinChip';
 import type { Cart, OrderView, RestaurantGameInfo } from '@/types';
 
 type SessionInfo = {
@@ -227,7 +228,12 @@ export function CustomerProvider({
 
   return (
       <LocaleContext.Provider value={{ locale, setLocale, t: dict[locale] }}>
-        <CustomerContext.Provider value={value}>{children}</CustomerContext.Provider>
+        <CustomerContext.Provider value={value}>
+          {/* the restaurant-game Join chip lives here so it appears on every guest
+              screen (menu, status, …) the moment a game goes live — no refresh */}
+          <FloatingGameJoinChip game={state.restaurantGame ?? null} tableCode={tableCode} />
+          {children}
+        </CustomerContext.Provider>
       </LocaleContext.Provider>
   );
 }
