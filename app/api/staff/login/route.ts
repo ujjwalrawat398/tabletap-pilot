@@ -13,7 +13,9 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     const body = await parseBody(req, loginSchema);
     const result = await loginStaff(body.email, body.password, clientIp(req));
-    if (!result.ok) return jsonError(result.error, result.status ?? 401);
+    if (!result.ok) {
+      return jsonError(result.error, result.status ?? 401, result.code ? { code: result.code } : undefined);
+    }
 
     // pass Supabase tokens to the browser so the staff client can open a
     // realtime socket under RLS (see StaffRealtime). Absent in local mode.
