@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   icons: {
     icon: [{ url: '/icons/icon.svg', type: 'image/svg+xml' }],
-    apple: [{ url: '/icons/icon-192.png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png' }],
   },
   robots: { index: false, follow: false },
 };

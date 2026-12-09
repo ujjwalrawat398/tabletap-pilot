@@ -106,8 +106,14 @@ export async function GET(req: Request, props: { params: Promise<{ action: strin
         return NextResponse.json({ ok: true, data: { tables: await getTablesWithCodes(rid) } });
 
       case 'reports': {
-        const from = url.searchParams.get('from') ?? new Date(Date.now() - 6 * 86400_000).toISOString().slice(0, 10);
-        const to = url.searchParams.get('to') ?? new Date().toISOString().slice(0, 10);
+        const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+        const fromRaw = url.searchParams.get('from') ?? new Date(Date.now() - 6 * 86400_000).toISOString().slice(0, 10);
+        const toRaw = url.searchParams.get('to') ?? new Date().toISOString().slice(0, 10);
+        // Dates reach `$2::date` casts in SQL: an invalid value must be a 422
+        // here, not a 500 from Postgres.
+        const from = dateRe.test(fromRaw) && !Number.isNaN(Date.parse(fromRaw)) ? fromRaw : null;
+        const to = dateRe.test(toRaw) && !Number.isNaN(Date.parse(toRaw)) ? toRaw : null;
+        if (!from || !to) return jsonError('Invalid date range. Use YYYY-MM-DD.', 422);
         const report = await getSalesReport(rid, from, to);
         return NextResponse.json({ ok: true, data: report });
       }
@@ -183,6 +189,7 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
       case 'menu-category': {
         const body = await parseBody(req, categorySchema);
         const id = await saveCategory(rid, body);
+        if (!id) return jsonError('Category not found.', 404);
         await auditLog({
           restaurantId: rid,
           actorId: user.user_id,
@@ -212,6 +219,7 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
       case 'menu-item': {
         const body = await parseBody(req, menuItemSchema);
         const id = await saveMenuItem(rid, body);
+        if (!id) return jsonError('Menu item or category not found.', 404);
         await auditLog({
           restaurantId: rid,
           actorId: user.user_id,
@@ -241,6 +249,7 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
       case 'sold-out': {
         const body = await parseBody(req, soldOutSchema);
         const row = await setItemAvailability(rid, body.itemId, body.isAvailable);
+        if (!row) return jsonError('Menu item not found.', 404);
         await auditLog({
           restaurantId: rid,
           actorId: user.user_id,
@@ -263,7 +272,8 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
             offerEnd: z.string().datetime().nullable(),
           }),
         );
-        await setItemOffer(rid, body.itemId, body);
+        const saved = await setItemOffer(rid, body.itemId, body);
+        if (!saved) return jsonError('Menu item not found.', 404);
         await auditLog({
           restaurantId: rid,
           actorId: user.user_id,
@@ -278,7 +288,14 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
 
       case 'table': {
         const body = await parseBody(req, tableSchema);
-        const id = body.id ? (await updateTable(rid, body.id, body), body.id) : await createTable(rid, body);
+        let id: string;
+        if (body.id) {
+          const updated = await updateTable(rid, body.id, body);
+          if (!updated) return jsonError('Table not found.', 404);
+          id = body.id;
+        } else {
+          id = await createTable(rid, body);
+        }
         await auditLog({
           restaurantId: rid,
           actorId: user.user_id,
@@ -334,6 +351,15 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
 
       case 'staff-update': {
         const body = await parseBody(req, staffUpdateSchema);
+
+        // The target must belong to this restaurant before anything is
+        // changed: without this, a name-only update on a foreign id
+        // returned "updated: true" while changing nothing.
+        const targetExists = await db.one(
+          `select 1 from staff_profiles where id = $1 and restaurant_id = $2`,
+          [body.id, rid],
+        );
+        if (!targetExists) return jsonError('Staff member not found.', 404);
 
         // Your own password changes through "Change password" (it asks for the current one),
         // so a hijacked admin session cannot silently take over the login. Checked first,
@@ -536,26 +562,29 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
           req,
           z.object({ id: uuidSchema, status: z.enum(['new', 'read', 'resolved']) }),
         );
-        await updateFeedbackStatus(rid, body.id, body.status);
+        const saved = await updateFeedbackStatus(rid, body.id, body.status);
+        if (!saved) return jsonError('Feedback not found.', 404);
         return NextResponse.json({ ok: true, data: { saved: true } });
       }
 
       case 'quiz-category': {
         const body = await parseBody(req, quizCategorySchema);
         const id = await saveQuizCategory(rid, body);
+        if (!id) return jsonError('Quiz category not found.', 404);
         return NextResponse.json({ ok: true, data: { id } });
       }
 
       case 'quiz-question': {
         const body = await parseBody(req, quizQuestionSchema);
         const id = await saveQuizQuestion(rid, body);
+        if (!id) return jsonError('Quiz question or category not found.', 404);
         return NextResponse.json({ ok: true, data: { id } });
       }
 
       case 'quiz-question-delete': {
         const body = await parseBody(req, z.object({ id: uuidSchema }));
-        await deleteQuizQuestion(rid, body.id);
-        return NextResponse.json({ ok: true, data: { deleted: true } });
+        const deleted = await deleteQuizQuestion(rid, body.id);
+        return NextResponse.json({ ok: true, data: { deleted } });
       }
 
       case 'quiz-import': {
@@ -631,8 +660,8 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
 
       case 'prize-delete': {
         const body = await parseBody(req, z.object({ rank: z.number().int().min(1).max(20) }));
-        await deletePrize(rid, body.rank);
-        return NextResponse.json({ ok: true, data: { deleted: true } });
+        const deleted = await deletePrize(rid, body.rank);
+        return NextResponse.json({ ok: true, data: { deleted } });
       }
 
       default:

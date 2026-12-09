@@ -3,6 +3,7 @@
   "short_name": "TableTap",
   "description": "Order, review and play from your restaurant table.",
   "start_url": "/staff",
+  "id": "/staff",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

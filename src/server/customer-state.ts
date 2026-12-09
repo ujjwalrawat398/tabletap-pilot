@@ -136,7 +136,11 @@ export async function getCustomerStateSafe(tableCode: string): Promise<CustomerS
  */
 export async function getGuestShell(tableCode: string): Promise<CustomerState | null> {
   const table = await db.one<{ restaurant_id: string; number: number; label: string | null }>(
-    `select restaurant_id, number, label from tables where table_code = $1`,
+    `select t.restaurant_id, t.number, t.label
+       from tables t join restaurants r on r.id = t.restaurant_id
+      where t.table_code = $1
+        and r.subscription_status = 'active' and r.is_active
+        and (r.plan_ends_at is null or r.plan_ends_at > now())`,
     [tableCode],
   );
   if (!table) return null;
@@ -168,9 +172,14 @@ export async function getMenuForCode(tableCode: string) {
     const session = await requireSession(tableCode);
     return getMenu(session.restaurant_id);
   } catch {
-    // no code entered yet: the menu still renders, read-only (D2)
+    // no code entered yet: the menu still renders, read-only (D2) — but
+    // never for a restaurant whose subscription is inactive.
     const table = await db.one<{ restaurant_id: string }>(
-      `select restaurant_id from tables where table_code = $1 and is_active`,
+      `select t.restaurant_id
+         from tables t join restaurants r on r.id = t.restaurant_id
+        where t.table_code = $1 and t.is_active
+          and r.subscription_status = 'active' and r.is_active
+          and (r.plan_ends_at is null or r.plan_ends_at > now())`,
       [tableCode],
     );
     if (!table) throw new Error('TABLE_INVALID');

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { getStaffUser } from '@/server/auth';
+import { getStaffUserWithStatus } from '@/server/auth';
+import { SubscriptionInactive } from '@/components/customer/SubscriptionInactive';
 import { getOpenCalls, getSettings, getTableGrid } from '@/server/repos/service';
 import { getKitchenOrders, getPendingOrders } from '@/server/repos/orders';
 import { listLiveOtps } from '@/server/repos/otp';
@@ -9,8 +10,12 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Waiter board' };
 
 export default async function WaiterPage() {
-  const user = await getStaffUser();
-  if (!user) redirect('/staff/login');
+  const status = await getStaffUserWithStatus();
+  if (!status) redirect('/staff/login');
+  if ('inactive' in status) {
+    return <SubscriptionInactive restaurantName={status.restaurantName} forStaff />;
+  }
+  const user = status.user;
   if (user.role === 'kitchen') redirect('/kitchen');
 
   const [tables, pending, calls, kitchen, settings, otps] = await Promise.all([

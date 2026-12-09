@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { db } from '@/server/db';
-import { findTableByCode } from '@/server/session';
+import { findTableByCode, findTableByCodeWithStatus } from '@/server/session';
 import { CustomerProvider } from '@/components/customer/CustomerProvider';
 import { TableHome } from '@/components/customer/TableHome';
 import { TableCodeScreen } from '@/components/customer/TableCodeScreen';
+import { SubscriptionInactive } from '@/components/customer/SubscriptionInactive';
 import { getCustomerStateSafe } from '@/server/customer-state';
 import { getOtpSettings } from '@/server/repos/otp';
 
@@ -34,8 +35,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function TablePage({ params }: Params) {
   const { code } = await params;
 
-  const table = await findTableByCode(code);
+  // Distinguish "no such table" (404) from "table exists, subscription is
+  // inactive" (inactive screen) — a cancelled restaurant must say so, not
+  // pretend the table never existed.
+  const table = await findTableByCodeWithStatus(code);
   if (!table) notFound();
+  if (!table.active) {
+    return <SubscriptionInactive restaurantName={table.restaurant_name} reason={table.effectiveStatus === 'active' ? undefined : table.effectiveStatus} />;
+  }
 
   const initial = await getCustomerStateSafe(code);
   if (!initial) notFound();

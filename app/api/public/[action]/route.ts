@@ -5,7 +5,8 @@ import { db } from '@/server/db';
 import { getCustomerState, getPublicSettings } from '@/server/customer-state';
 import { assertSameOrigin, clientIp, handleApiError, parseBody } from '@/server/api';
 import { rateLimit } from '@/server/auth';
-import { findTableByCode, getGuestNo, requireSession, SessionError } from '@/server/session';
+import { findTableByCodeWithStatus, getGuestNo, requireSession, SessionError } from '@/server/session';
+import { SubscriptionError } from '@/server/subscription';
 import { getMenu } from '@/server/repos/menu';
 import { addToCart, getCart, removeCartItem, updateCartQty } from '@/server/repos/cart';
 import { getSessionOrders, sendOrder } from '@/server/repos/orders';
@@ -43,6 +44,12 @@ function badTable() {
   );
 }
 
+/** The table exists but its restaurant's subscription is inactive — the guest client shows the inactive screen. */
+function subscriptionInactive(table: { restaurant_name: string; effectiveStatus: 'active' | 'suspended' | 'cancelled' | 'expired' }) {
+  const err = new SubscriptionError(table.restaurant_name, table.effectiveStatus);
+  return NextResponse.json({ ok: false, error: err.message, code: err.code }, { status: 403 });
+}
+
 // ----------------------------------------------------------------- GET
 export async function GET(req: Request, props: { params: Promise<{ action: string }> }) {
   const { params } = props;
@@ -55,8 +62,9 @@ export async function GET(req: Request, props: { params: Promise<{ action: strin
       case 'menu': {
         const parsed = ctxSchema.safeParse({ table_code: tableCode });
         if (!parsed.success) return badTable();
-        const table = await findTableByCode(parsed.data.table_code);
+        const table = await findTableByCodeWithStatus(parsed.data.table_code);
         if (!table) return badTable();
+        if (!table.active) return subscriptionInactive(table);
         // reading the menu needs no code (D2); ordering does
         const menu = await getMenu(table.restaurant_id);
         return NextResponse.json({ ok: true, data: { menu } });
@@ -64,6 +72,9 @@ export async function GET(req: Request, props: { params: Promise<{ action: strin
 
       case 'state': {
         if (!ctxSchema.safeParse({ table_code: tableCode }).success) return badTable();
+        const table = await findTableByCodeWithStatus(tableCode);
+        if (!table) return badTable();
+        if (!table.active) return subscriptionInactive(table);
         const { getCustomerStateSafe } = await import('@/server/customer-state');
         const state = await getCustomerStateSafe(tableCode);
         if (!state) return badTable();
@@ -73,8 +84,9 @@ export async function GET(req: Request, props: { params: Promise<{ action: strin
 
       case 'home': {
         if (!ctxSchema.safeParse({ table_code: tableCode }).success) return badTable();
-        const table = await findTableByCode(tableCode);
+        const table = await findTableByCodeWithStatus(tableCode);
         if (!table) return badTable();
+        if (!table.active) return subscriptionInactive(table);
         const settings = await getPublicSettings(table.restaurant_id);
         return NextResponse.json({
           ok: true,

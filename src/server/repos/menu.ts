@@ -107,13 +107,15 @@ export async function saveCategory(
   const name = sanitizeText(input.name, 80);
   const description = input.description ? sanitizeText(input.description, 200) : null;
   if (input.id) {
-    await db.query(
+    // returning id: a foreign id matches zero rows, so the caller can tell
+    // "not yours" apart from "saved" instead of blindly trusting the id.
+    const row = await db.one<{ id: string }>(
       `update menu_categories
           set name=$2, description=$3, emoji=$4, sort_order=$5, is_active=$6
-        where id=$1 and restaurant_id=$7`,
+        where id=$1 and restaurant_id=$7 returning id`,
       [input.id, name, description, input.emoji ?? null, input.sortOrder, input.isActive, restaurantId],
     );
-    return input.id;
+    return row?.id ?? null;
   }
   const row = await db.one<{ id: string }>(
     `insert into menu_categories (restaurant_id, name, description, emoji, sort_order, is_active)
@@ -150,16 +152,25 @@ export async function saveMenuItem(restaurantId: string, input: MenuItemInput) {
     input.sortOrder,
   ];
 
+  // The category must belong to this restaurant: otherwise one restaurant
+  // could park its item under another restaurant's category (insert and
+  // update alike).
+  const category = await db.one(
+    `select 1 from menu_categories where id = $1 and restaurant_id = $2`,
+    [input.categoryId, restaurantId],
+  );
+  if (!category) return null;
+
   if (input.id) {
-    await db.query(
+    const row = await db.one<{ id: string }>(
       `update menu_items set
          category_id=$2, name=$3, description=$4, price=$5, offer_price=$6, offer_start=$7,
          offer_end=$8, is_available=$9, is_veg=$10, image_url=$11, spice_level=$12,
          prep_minutes=$13, sort_order=$14
-       where id=$1 and restaurant_id=$15`,
+       where id=$1 and restaurant_id=$15 returning id`,
       [input.id, ...values, restaurantId],
     );
-    return input.id;
+    return row?.id ?? null;
   }
   const row = await db.one<{ id: string }>(
     `insert into menu_items (restaurant_id, category_id, name, description, price, offer_price,

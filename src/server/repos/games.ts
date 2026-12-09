@@ -1128,10 +1128,18 @@ export async function saveQuizQuestion(
   const options = input.options.map((o) => sanitizeText(o, 120));
   const explanation = input.explanation ? sanitizeText(input.explanation, 300) : null;
 
+  // The quiz category must belong to this restaurant (insert and update
+  // alike), like menu items and their categories.
+  const category = await db.one(
+    `select 1 from quiz_categories where id = $1 and restaurant_id = $2`,
+    [input.categoryId, restaurantId],
+  );
+  if (!category) return null;
+
   if (input.id) {
-    await db.query(
+    const updated = await db.one<{ id: string }>(
       `update quiz_questions set category_id=$2, question=$3, options=$4, correct_index=$5,
-              explanation=$6, difficulty=$7, is_active=$8 where id=$1 and restaurant_id=$9`,
+              explanation=$6, difficulty=$7, is_active=$8 where id=$1 and restaurant_id=$9 returning id`,
       [
         input.id,
         input.categoryId,
@@ -1144,7 +1152,7 @@ export async function saveQuizQuestion(
         restaurantId,
       ],
     );
-    return input.id;
+    return updated?.id ?? null;
   }
   const row = await db.one<{ id: string }>(
     `insert into quiz_questions (restaurant_id, category_id, question, options, correct_index,
@@ -1175,7 +1183,11 @@ export async function listQuizQuestions(restaurantId: string, categoryId?: strin
 }
 
 export async function deleteQuizQuestion(restaurantId: string, id: string) {
-  await db.query(`delete from quiz_questions where id = $1 and restaurant_id = $2`, [id, restaurantId]);
+  const row = await db.one(
+    `delete from quiz_questions where id = $1 and restaurant_id = $2 returning id`,
+    [id, restaurantId],
+  );
+  return Boolean(row);
 }
 
 /**
@@ -1281,12 +1293,12 @@ export async function saveQuizCategory(
   const name = sanitizeText(input.name, 60);
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `cat-${Date.now()}`;
   if (input.id) {
-    await db.query(
+    const row = await db.one<{ id: string }>(
       `update quiz_categories set name=$2, emoji=$3, sort_order=$4, is_active=$5
-        where id=$1 and restaurant_id=$6`,
+        where id=$1 and restaurant_id=$6 returning id`,
       [input.id, name, input.emoji ?? null, input.sortOrder, input.isActive, restaurantId],
     );
-    return input.id;
+    return row?.id ?? null;
   }
   const row = await db.one<{ id: string }>(
     `insert into quiz_categories (restaurant_id, name, slug, emoji, sort_order, is_active)
@@ -1339,7 +1351,11 @@ export async function savePrize(
 }
 
 export async function deletePrize(restaurantId: string, rank: number) {
-  await db.query(`delete from prizes where restaurant_id = $1 and rank = $2`, [restaurantId, rank]);
+  const row = await db.one(
+    `delete from prizes where restaurant_id = $1 and rank = $2 returning id`,
+    [restaurantId, rank],
+  );
+  return Boolean(row);
 }
 
 

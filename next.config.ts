@@ -47,6 +47,14 @@ const nextConfig: NextConfig = {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload',
           },
+          // Isolation headers. COOP/CORP are safe here because the app never
+          // shares windows or resources cross-origin. COEP is deliberately
+          // NOT set: 'require-corp' would block the cross-origin menu/logo
+          // images restaurants link to (img-src allows https:), so it would
+          // break menus instead of protecting them.
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+          { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
         ],
       },
       {

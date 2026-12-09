@@ -1,7 +1,7 @@
 /* TableTap service worker — offline shell + web push.
    Kept deliberately small: navigation requests fall back to the cached shell,
    static assets are stale-while-revalidate, API calls are never cached. */
-const VERSION = 'tabletap-v1';
+const VERSION = 'tabletap-v2';
 const SHELL = ['/offline.html', '/icons/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
