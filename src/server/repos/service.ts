@@ -179,15 +179,15 @@ export async function updateTable(
   restaurantId: string,
   tableId: string,
   input: { number?: number; label?: string | null; seats?: number; zone?: string | null; isActive?: boolean },
-) {
-  await db.query(
+): Promise<boolean> {
+  const row = await db.one<{ id: string }>(
     `update tables set
        number = coalesce($3, number),
        label = $4,
        seats = coalesce($5, seats),
        zone = $6,
        is_active = coalesce($7, is_active)
-     where id = $1 and restaurant_id = $2`,
+     where id = $1 and restaurant_id = $2 returning id`,
     [
       tableId,
       restaurantId,
@@ -198,6 +198,7 @@ export async function updateTable(
       input.isActive ?? null,
     ],
   );
+  return Boolean(row);
 }
 
 /** Rotates the public code: old QR/NFC stickers stop working immediately. */
@@ -287,11 +288,11 @@ export async function getFeedback(restaurantId: string) {
 }
 
 export async function updateFeedbackStatus(restaurantId: string, id: string, status: 'new' | 'read' | 'resolved') {
-  await db.query(`update feedback set status = $3 where id = $1 and restaurant_id = $2`, [
-    id,
-    restaurantId,
-    status,
-  ]);
+  const row = await db.one(
+    `update feedback set status = $3 where id = $1 and restaurant_id = $2 returning id`,
+    [id, restaurantId, status],
+  );
+  return Boolean(row);
 }
 
 // ------------------------------------------------------------------ settings
