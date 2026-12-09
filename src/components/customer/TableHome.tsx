@@ -5,7 +5,7 @@ import { useCustomer } from '@/components/customer/CustomerProvider';
 import { useT } from '@/lib/i18n';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { UtensilsCrossed, Star, Wifi, Gamepad2, ChevronRight, Receipt, Languages } from 'lucide-react';
+import { UtensilsCrossed, Star, Wifi, Gamepad2, ChevronRight, Receipt, Languages, Phone, Instagram, Facebook, Globe, MapPin } from 'lucide-react';
 import { cn, money } from '@/lib/utils';
 import { SessionGuard } from '@/components/customer/SessionGuard';
 import { RestaurantGameBanner } from '@/components/customer/RestaurantGameBanner';
@@ -20,10 +20,26 @@ type Props = {
 
 export function TableHome({ tableNumber, tableLabel, restaurantName, logoUrl, accent }: Props) {
   const { t, locale, setLocale } = useT();
-  const { tableCode, orders, cart, review } = useCustomer();
+  const { tableCode, orders, cart, review, settings } = useCustomer();
 
   const activeOrders = orders.filter((o) => ['pending', 'confirmed', 'preparing'].includes(o.status));
   const actionable = orders.filter((o) => ['confirmed', 'preparing', 'ready'].includes(o.status));
+
+  // contact details the admin filled in (Settings > Contact & social)
+  const contactLinks = [
+    settings.phone
+      ? { href: `tel:${settings.phone.replace(/\s+/g, '')}`, label: settings.phone, icon: Phone }
+      : null,
+    settings.instagram_url
+      ? { href: settings.instagram_url, label: 'Instagram', icon: Instagram }
+      : null,
+    settings.facebook_url
+      ? { href: settings.facebook_url, label: 'Facebook', icon: Facebook }
+      : null,
+    settings.website_url
+      ? { href: settings.website_url, label: 'Website', icon: Globe }
+      : null,
+  ].filter((l): l is { href: string; label: string; icon: typeof Phone } => l !== null);
 
   const actions = [
     {
@@ -200,6 +216,35 @@ export function TableHome({ tableNumber, tableLabel, restaurantName, logoUrl, ac
             </Link>
           </Card>
         </div>
+      )}
+
+      {/* contact & social — from Settings > Contact & social */}
+      {(contactLinks.length > 0 || settings.address) && (
+        <section className="mx-4 mt-4 rounded-2xl border border-border bg-card p-4 shadow-soft">
+          <p className="text-sm font-bold">Find us</p>
+          {settings.address && (
+            <p className="mt-1.5 flex items-start gap-2 text-xs text-muted-foreground">
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              {settings.address}
+            </p>
+          )}
+          {contactLinks.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {contactLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target={link.href.startsWith('tel:') ? undefined : '_blank'}
+                  rel="noopener noreferrer"
+                  className="tap flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold"
+                >
+                  <link.icon className="h-3.5 w-3.5" aria-hidden />
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       <footer className="mt-10 px-6 text-center text-xs text-muted-foreground">
