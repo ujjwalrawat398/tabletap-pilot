@@ -58,16 +58,32 @@ export async function POST() {
       await db.query(`delete from ${table}`);
     }
 
+    // The demo restaurant is the first one created (the seeded Spice Route).
+    // Every cleanup below is scoped to it: other restaurants' staff and
+    // tables are theirs, and a second restaurant's "Table 1" must never
+    // make the demo restaurant lose its own Table 10.
+    const restaurant = await db.one<{ id: string }>(`select id from restaurants order by created_at limit 1`);
+    if (!restaurant) {
+      return NextResponse.json(
+        { ok: false, error: 'No restaurant in the database. Restart the server to re-run the seed.' },
+        { status: 500 },
+      );
+    }
+
     // Smoke runs add an extra staff row per run; keep the three demo accounts.
     await db.query(
-      `delete from staff_profiles where lower(email) not in
+      `delete from staff_profiles
+        where restaurant_id = $1 and lower(email) not in
          ('admin@spiceroute.test', 'waiter@spiceroute.test', 'kitchen@spiceroute.test')`,
+      [restaurant.id],
     );
     // ...and drop any table the suite added beyond the seeded 10.
     await db.query(
       `delete from tables t
-        where t.number not in (select number from tables order by number limit 10)
+        where t.restaurant_id = $1
+          and t.number not in (select number from tables where restaurant_id = $1 order by number limit 10)
           and not exists (select 1 from orders o where o.table_id = t.id)`,
+      [restaurant.id],
     );
 
     // Make sure the demo logins exist and really use the demo password.
@@ -77,13 +93,6 @@ export async function POST() {
       { email: 'waiter@spiceroute.test', role: 'waiter', name: 'Ravi (Waiter)' },
       { email: 'kitchen@spiceroute.test', role: 'kitchen', name: 'Chef Imran' },
     ];
-    const restaurant = await db.one<{ id: string }>(`select id from restaurants order by created_at limit 1`);
-    if (!restaurant) {
-      return NextResponse.json(
-        { ok: false, error: 'No restaurant in the database. Restart the server to re-run the seed.' },
-        { status: 500 },
-      );
-    }
 
     const repaired: string[] = [];
     for (const account of accounts) {
