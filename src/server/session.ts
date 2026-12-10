@@ -78,6 +78,7 @@ export async function findTableByCode(tableCode: string) {
        from tables t join restaurants r on r.id = t.restaurant_id
       where t.table_code = $1 and t.is_active and r.is_active
         and r.subscription_status = 'active'
+        and r.approval_status = 'approved'
         and (r.plan_ends_at is null or r.plan_ends_at > now())`,
     [tableCode],
   );
@@ -93,7 +94,7 @@ export type TableWithSubscription = {
   status: string;
   is_active: boolean;
   active: boolean;
-  effectiveStatus: 'active' | 'suspended' | 'cancelled' | 'expired';
+  effectiveStatus: 'active' | 'suspended' | 'cancelled' | 'expired' | 'pending';
 };
 
 /**
@@ -114,11 +115,12 @@ export async function findTableByCodeWithStatus(tableCode: string): Promise<Tabl
     is_active: boolean;
     restaurant_is_active: boolean;
     subscription_status: 'active' | 'suspended' | 'cancelled';
+    approval_status: 'pending' | 'approved' | 'rejected';
     plan_ends_at: string | null;
   }>(
     `select t.id, t.restaurant_id, r.name as restaurant_name, t.table_code, t.number,
             t.label, t.status, t.is_active,
-            r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at
+            r.is_active as restaurant_is_active, r.subscription_status, r.approval_status, r.plan_ends_at
        from tables t join restaurants r on r.id = t.restaurant_id
       where t.table_code = $1 and t.is_active`,
     [tableCode],
@@ -136,11 +138,13 @@ export async function findTableByCodeWithStatus(tableCode: string): Promise<Tabl
     active: isSubscriptionActive({
       is_active: row.restaurant_is_active,
       subscription_status: row.subscription_status,
+      approval_status: row.approval_status,
       plan_ends_at: row.plan_ends_at,
     }),
     effectiveStatus: effectiveStatus({
       is_active: row.restaurant_is_active,
       subscription_status: row.subscription_status,
+      approval_status: row.approval_status,
       plan_ends_at: row.plan_ends_at,
     }),
   };
@@ -246,7 +250,7 @@ export async function getSessionFromCookie(tableCode?: string): Promise<TableSes
                r.name as restaurant_name, r.slug as restaurant_slug, r.accent_color,
                r.currency, r.logo_url, r.wifi_ssid, r.wifi_password, r.google_review_url,
                r.timezone, d.guest_no,
-               r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at,
+               r.is_active as restaurant_is_active, r.subscription_status, r.approval_status, r.plan_ends_at,
                (s.closed_at is not null) as is_closed,
                (coalesce(s.hard_expires_at, s.created_at + interval '4 hours') <= now()) as over_cap,
                (s.last_activity_at < now() - make_interval(mins => r.session_idle_minutes)) as is_idle
@@ -262,7 +266,7 @@ export async function getSessionFromCookie(tableCode?: string): Promise<TableSes
                r.name as restaurant_name, r.slug as restaurant_slug, r.accent_color,
                r.currency, r.logo_url, r.wifi_ssid, r.wifi_password, r.google_review_url,
                r.timezone, 1 as guest_no,
-               r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at,
+               r.is_active as restaurant_is_active, r.subscription_status, r.approval_status, r.plan_ends_at,
                (s.closed_at is not null) as is_closed,
                (coalesce(s.hard_expires_at, s.created_at + interval '4 hours') <= now()) as over_cap,
                (s.last_activity_at < now() - make_interval(mins => r.session_idle_minutes)) as is_idle
@@ -283,6 +287,7 @@ export async function getSessionFromCookie(tableCode?: string): Promise<TableSes
     !isSubscriptionActive({
       is_active: row.restaurant_is_active,
       subscription_status: row.subscription_status,
+      approval_status: row.approval_status,
       plan_ends_at: row.plan_ends_at,
     })
   ) {

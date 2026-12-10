@@ -200,7 +200,7 @@ export async function getStaffUserWithStatus(): Promise<
 
   const profile = await db.one<any>(
     `select p.*, r.name as restaurant_name, r.accent_color, r.currency,
-            r.is_active as restaurant_is_active, r.subscription_status, r.plan_ends_at
+            r.is_active as restaurant_is_active, r.subscription_status, r.approval_status, r.plan_ends_at
        from staff_profiles p join restaurants r on r.id = p.restaurant_id
       where p.id = $1 and p.is_active`,
     [payload.sub],
@@ -225,6 +225,7 @@ export async function getStaffUserWithStatus(): Promise<
     !isSubscriptionActive({
       is_active: profile.restaurant_is_active,
       subscription_status: profile.subscription_status,
+      approval_status: profile.approval_status,
       plan_ends_at: profile.plan_ends_at,
     })
   ) {
