@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { SessionGuard } from '@/components/customer/SessionGuard';
 import { RestaurantGameBanner } from '@/components/customer/RestaurantGameBanner';
 import {
@@ -29,6 +30,29 @@ import {
   X,
   KeyRound,
 } from 'lucide-react';
+
+/**
+ * Add-item wobble (Figma micro-interaction research): on "+" the dish photo
+ * rocks once — tilt, counter-tilt, settle — in ~300ms ease-out, while the
+ * count updates immediately. The element is NEVER re-mounted (that would
+ * jump-cut the image); the animation class is removed and re-added so
+ * rapid taps restart it instead of queueing or blocking the next tap.
+ */
+function WobbleWrap({ signal, children }: { signal: number; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || !signal) return;
+    el.classList.remove('animate-dish-wobble');
+    void el.offsetWidth; // force reflow so the animation restarts
+    el.classList.add('animate-dish-wobble');
+  }, [signal]);
+  return (
+    <div ref={ref} className="shrink-0">
+      {children}
+    </div>
+  );
+}
 
 function VegMark({ isVeg }: { isVeg: boolean }) {
   return (
@@ -72,6 +96,8 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
   const [detailQty, setDetailQty] = React.useState(1);
   const [detailNotes, setDetailNotes] = React.useState('');
   const [busy, setBusy] = React.useState<string | null>(null);
+  // per-dish wobble signal: incremented on every "+" tap, never blocks the next tap
+  const [wobbleSignal, setWobbleSignal] = React.useState<Record<string, number>>({});
 
   const flat = React.useMemo(() => menu.flatMap((c) => c.items), [menu]);
 
@@ -104,6 +130,9 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
       push(t.codeEnterToOrder, 'error');
       return;
     }
+    // wobble starts on the tap itself — the count follows from the server
+    // in well under 100ms on a local network, and the wobble never blocks it
+    setWobbleSignal((s) => ({ ...s, [item.id]: (s[item.id] ?? 0) + 1 }));
     setBusy(item.id);
     try {
       await addToCart(item.id, qty, notes);
@@ -168,7 +197,10 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
           >
             <ShoppingBag className="h-5 w-5" />
             {cart && cart.itemCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+              <span
+                key={cart.itemCount}
+                className="animate-badge-pop absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground"
+              >
                 {cart.itemCount}
               </span>
             )}
@@ -272,6 +304,19 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
           <div className="mt-16 text-center text-sm text-muted-foreground">
             <p className="text-base font-semibold text-foreground">Nothing matches “{query}”</p>
             <p>Try another dish name, or clear the filters.</p>
+            {(query || vegOnly) && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => {
+                  setQuery('');
+                  setVegOnly(false);
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
           </div>
         )}
 
@@ -303,23 +348,27 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
                       aria-label={`${item.name} details`}
                     >
                       {item.image_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.image_url}
-                          alt=""
-                          loading="lazy"
-                          className="h-14 w-14 shrink-0 rounded-xl object-cover sm:h-20 sm:w-20"
-                          width={80}
-                          height={80}
-                        />
+                        <WobbleWrap signal={wobbleSignal[item.id] ?? 0}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.image_url}
+                            alt=""
+                            loading="lazy"
+                            className="h-14 w-14 rounded-xl object-cover sm:h-20 sm:w-20"
+                            width={80}
+                            height={80}
+                          />
+                        </WobbleWrap>
                       ) : (
-                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-secondary sm:h-20 sm:w-20">
-                          {item.is_veg ? (
-                            <Salad className="h-8 w-8 text-emerald-600/70" aria-hidden />
-                          ) : (
-                            <Drumstick className="h-8 w-8 text-red-600/70" aria-hidden />
-                          )}
-                        </div>
+                        <WobbleWrap signal={wobbleSignal[item.id] ?? 0}>
+                          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-secondary sm:h-20 sm:w-20">
+                            {item.is_veg ? (
+                              <Salad className="h-8 w-8 text-emerald-600/70" aria-hidden />
+                            ) : (
+                              <Drumstick className="h-8 w-8 text-red-600/70" aria-hidden />
+                            )}
+                          </div>
+                        </WobbleWrap>
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -433,7 +482,7 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
         {cart && cart.itemCount > 0 && (
           <Button size="lg" className="mt-2 w-full" onClick={() => setCartOpen(true)}>
             <ShoppingBag className="h-5 w-5" />
-            {t.cart} · {cart.itemCount} · {money(cart.subtotal)}
+            {t.cart} · {cart.itemCount} · <AnimatedNumber value={cart.subtotal} />
           </Button>
         )}
       </div>
@@ -445,8 +494,8 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
             <div className="space-y-4">
               <div className="flex items-center justify-between rounded-xl bg-secondary p-3">
                 <span className="text-sm font-medium">{t.total}</span>
-                <span className="text-lg font-bold">
-                  {money(detail.effective_price * detailQty)}
+                <span className="text-lg font-bold tabular-nums">
+                  <AnimatedNumber value={detail.effective_price * detailQty} />
                   {detail.offer_active && (
                     <span className="ml-2 text-xs font-normal text-muted-foreground line-through">
                       {money(detail.price * detailQty)}
@@ -499,7 +548,7 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
                   setDetail(null);
                 }}
               >
-                {t.add} · {money(detail.effective_price * detailQty)}
+                {t.add} · <AnimatedNumber value={detail.effective_price * detailQty} />
               </Button>
             </div>
           </DialogContent>
@@ -510,7 +559,12 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
       <Dialog open={cartOpen} onOpenChange={setCartOpen}>
         <DialogContent title={t.yourOrder} description={`Shared with everyone at table ${tableNumber}`}>
           {!cart || cart.lines.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{t.emptyCart}</p>
+            <div className="py-6 text-center">
+              <p className="text-sm text-muted-foreground">{t.emptyCart}</p>
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => setCartOpen(false)}>
+                Browse menu
+              </Button>
+            </div>
           ) : (
             <div className="space-y-3">
               <ul className="divide-y divide-border">
@@ -562,11 +616,13 @@ export function MenuScreen({ menu, tableNumber }: { menu: MenuCategory[]; tableN
 
               <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
                 <span>{t.subtotal}</span>
-                <span className="font-bold">{money(cart.subtotal)}</span>
+                <span className="font-bold tabular-nums">
+                  <AnimatedNumber value={cart.subtotal} />
+                </span>
               </div>
 
               <Button size="lg" className="w-full" onClick={handleSend} loading={busy === 'order'}>
-                {t.sendOrder} · {money(cart.subtotal)}
+                {t.sendOrder} · <AnimatedNumber value={cart.subtotal} />
               </Button>
               <p className="text-center text-xs text-muted-foreground">
                 A waiter confirms every order before it reaches the kitchen.

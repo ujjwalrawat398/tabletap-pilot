@@ -249,7 +249,11 @@ export function TableCodeScreen({
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-700">
+          <p
+            key={error}
+            role="alert"
+            className="animate-shake-once mt-4 rounded-lg bg-red-50 px-3 py-2 text-center text-sm text-red-700"
+          >
             {error}
           </p>
         )}

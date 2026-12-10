@@ -4,6 +4,8 @@
  * signup is still waiting for approval. No ordering, no login, no data
  * is exposed past this screen.
  */
+import { Pause } from 'lucide-react';
+
 export function SubscriptionInactive({
   restaurantName,
   reason,
@@ -31,8 +33,8 @@ export function SubscriptionInactive({
         : 'This restaurant is not taking orders on TableTap right now. Please ask a member of staff for help.';
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-5 py-10 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted text-2xl" aria-hidden>
-        ⏸
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+        <Pause className="h-6 w-6" />
       </div>
       <h1 className="mt-4 text-xl font-black">{title}</h1>
       {restaurantName ? (

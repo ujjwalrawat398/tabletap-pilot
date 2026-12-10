@@ -3,13 +3,13 @@
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n';
 import type { OrderStatus } from '@/types';
-import { Check, Clock, ChefHat, PartyPopper, XCircle, Utensils } from 'lucide-react';
+import { Check, CheckCircle2, Clock, ChefHat, XCircle, Utensils } from 'lucide-react';
 
 const STYLE: Record<OrderStatus, { className: string; icon: typeof Clock }> = {
   pending: { className: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', icon: Clock },
   confirmed: { className: 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300', icon: Check },
   preparing: { className: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-300', icon: ChefHat },
-  ready: { className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300', icon: PartyPopper },
+  ready: { className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300', icon: CheckCircle2 },
   served: { className: 'bg-neutral-200 text-neutral-700 dark:bg-neutral-600/25 dark:text-neutral-300', icon: Utensils },
   rejected: { className: 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300', icon: XCircle },
   cancelled: { className: 'bg-neutral-200 text-neutral-600', icon: XCircle },
@@ -43,7 +43,7 @@ export function OrderStatusPill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full font-semibold',
+        'inline-flex items-center gap-1 rounded-full font-semibold transition-colors duration-200 ease-out',
         compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2.5 py-1 text-xs',
         cfg.className,
       )}

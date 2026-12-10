@@ -143,9 +143,8 @@ export function GamesLobby({
                   categoryId === c.id ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card',
                 )}
               >
-                <span className="text-base leading-none" aria-hidden>
-                  {c.emoji ?? '🏆'}
-                </span>
+                {/* professional icon, not the stored emoji — no cartoon emoji icons in the UI */}
+              <Sparkles className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                 {c.name}
                 <span className="text-[10px] font-normal text-muted-foreground">
                   {c.question_count}
@@ -270,7 +269,21 @@ export function GamesLobby({
                   )}
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-card text-xs font-bold">
-                    {row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}
+                    {row.rank <= 3 ? (
+                      <Medal
+                        className={cn(
+                          'h-4 w-4',
+                          row.rank === 1
+                            ? 'text-amber-500'
+                            : row.rank === 2
+                              ? 'text-slate-400'
+                              : 'text-amber-700',
+                        )}
+                        aria-label={`Rank ${row.rank}`}
+                      />
+                    ) : (
+                      row.rank
+                    )}
                   </span>
                   <span className="flex-1 font-medium">{t.table} {row.tableNumber}</span>
                   {row.prize && (
