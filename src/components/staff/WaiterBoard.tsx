@@ -4,6 +4,7 @@ import * as React from 'react';
 import { api } from '@/lib/api-client';
 import { useToast } from '@/components/ui/toast';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { BillButton, BillDialog } from '@/components/staff/BillDialog';
 import { useStaffFeed } from '@/components/staff/useStaffFeed';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -139,6 +140,8 @@ export function WaiterBoard({
   const [busy, setBusy] = React.useState<string | null>(null);
   const [rejecting, setRejecting] = React.useState<OrderView | null>(null);
   const [reason, setReason] = React.useState('');
+  // Cloud Billing v1: which order's bill is open (null = no bill open)
+  const [billOrder, setBillOrder] = React.useState<{ id: string; tableNumber: number } | null>(null);
   const openRequest = React.useRef(0); // id of the newest table-detail request
 
   const loadBoard = React.useCallback(async () => {
@@ -602,6 +605,11 @@ export function WaiterBoard({
                     </p>
                   </div>
                   <Badge variant="success">ready</Badge>
+                  <BillButton
+                    orderId={order.id}
+                    tableNumber={order.table_number ?? 0}
+                    onOpen={setBillOrder}
+                  />
                 </div>
               ))}
             </div>
@@ -686,25 +694,32 @@ export function WaiterBoard({
                           <p className="text-xs font-bold">
                             #{order.batch_no} · {timeAgo(order.created_at, now)} ago
                           </p>
-                          <Badge
-                            variant={
-                              order.status === 'pending'
-                                ? 'warning'
-                                : order.status === 'rejected'
-                                  ? 'destructive'
-                                  : order.status === 'ready'
-                                    ? 'success'
-                                    : order.status === 'confirmed' || order.status === 'preparing'
-                                      ? 'destructive' // in the kitchen: not ready until the chef taps Done
-                                      : 'secondary'
-                            }
-                          >
+                          <div className="flex items-center gap-1.5">
+                            <BillButton
+                              orderId={order.id}
+                              tableNumber={selected.number}
+                              onOpen={setBillOrder}
+                            />
+                            <Badge
+                              variant={
+                                order.status === 'pending'
+                                  ? 'warning'
+                                  : order.status === 'rejected'
+                                    ? 'destructive'
+                                    : order.status === 'ready'
+                                      ? 'success'
+                                      : order.status === 'confirmed' || order.status === 'preparing'
+                                        ? 'destructive' // in the kitchen: not ready until the chef taps Done
+                                        : 'secondary'
+                              }
+                            >
                             {order.status === 'confirmed' || order.status === 'preparing'
                               ? 'ready ✗'
                               : order.status === 'ready'
                                 ? 'ready ✓'
                                 : order.status}
-                          </Badge>
+                            </Badge>
+                          </div>
                         </div>
                         <ul className="mt-1 space-y-0.5 text-xs">
                           {order.items.map((i, idx) => (
@@ -729,6 +744,16 @@ export function WaiterBoard({
           </DialogContent>
         )}
       </Dialog>
+
+      {/* Cloud Billing v1 — the bill for one order (settle / print / void) */}
+      <BillDialog
+        order={billOrder}
+        onClose={() => setBillOrder(null)}
+        onChanged={async () => {
+          await loadBoard();
+          if (selected) await openTable(selected);
+        }}
+      />
     </StaffShell>
   );
 }
