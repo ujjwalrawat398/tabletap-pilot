@@ -132,7 +132,12 @@ async function getPool(): Promise<PgPool> {
     const { Pool } = await import('pg');
     global.__tabletap_pg = new Pool({
       connectionString: env.DATABASE_URL,
-      max: 8,
+      // max 1: Supabase's session pooler caps the whole project at 15
+      // clients. Every warm Vercel serverless instance holds its own pool,
+      // so max 8 per instance exhausted it and /admin/overview + /waiter
+      // died with "max clients reached" (2026-12-10). With 1 per instance
+      // the pg pool queues the extra queries instead of failing them.
+      max: 1,
       // Fail fast instead of hanging a request when the database is
       // unreachable (paused project, wrong host): the health probe and the
       // landing page must answer, not spin until the platform timeout.
