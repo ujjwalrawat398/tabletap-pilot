@@ -91,15 +91,55 @@ export function KitchenBoard({
       new Date(b.confirmed_at ?? b.created_at).getTime() - new Date(a.confirmed_at ?? a.created_at).getTime(),
   );
 
+  // header strip: one glance from 2 metres. Oldest ticket = last in the
+  // newest-first list. Avg prep = mean wait of the tickets on the pass.
+  const oldestWaited =
+    sorted.length > 0 ? now - new Date(sorted[sorted.length - 1].confirmed_at ?? sorted[sorted.length - 1].created_at).getTime() : 0;
+  const avgWaited =
+    sorted.length > 0
+      ? sorted.reduce((s, o) => s + (now - new Date(o.confirmed_at ?? o.created_at).getTime()), 0) / sorted.length
+      : 0;
+  const fmtMin = (ms: number) => `${Math.max(0, Math.floor(ms / 60_000))} min`;
+
   return (
     <StaffShell user={user} nav={[{ href: '/kitchen', label: 'Kitchen', icon: ChefHat }]}>
-      <main className="p-3 pb-24">
+      <main className="space-y-3 p-3 pb-24">
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-xl border border-border bg-card p-3 text-center shadow-soft">
+            <p className="text-[28px] font-bold leading-none tabular-nums">{sorted.length}</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              In queue
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-3 text-center shadow-soft">
+            <p
+              className={cn(
+                'text-[28px] font-bold leading-none tabular-nums',
+                oldestWaited > LATE_MS ? 'text-red-600' : oldestWaited > WARN_MS ? 'text-amber-600' : '',
+              )}
+            >
+              {sorted.length === 0 ? '—' : fmtMin(oldestWaited)}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Oldest ticket
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-3 text-center shadow-soft">
+            <p className="text-[28px] font-bold leading-none tabular-nums">
+              {sorted.length === 0 ? '—' : fmtMin(avgWaited)}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Avg wait
+            </p>
+          </div>
+        </div>
+
         {sorted.length === 0 ? (
           <div className="mt-16 text-center">
             <Utensils className="mx-auto h-12 w-12 text-muted-foreground/40" />
-            <p className="mt-3 text-lg font-bold">Nothing on the pass</p>
+            <p className="mt-3 text-lg font-bold">All caught up</p>
             <p className="text-sm text-muted-foreground">
-              Confirmed orders land here automatically with a sound.
+              No active orders — confirmed orders land here automatically with a sound.
             </p>
           </div>
         ) : (
@@ -114,24 +154,27 @@ export function KitchenBoard({
                 <article
                   key={order.id}
                   className={cn(
-                    'rounded-xl bg-card p-4 shadow-soft',
+                    'animate-order-in rounded-xl bg-card p-4 shadow-soft',
                     // late / warn stay UNMISSABLE: thick strong borders, even in the light theme
                     late ? 'border-4 border-red-600' : warn ? 'border-4 border-amber-500' : 'border border-border',
                   )}
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-2xl font-bold leading-none">T{order.table_number}</p>
+                      <p className="text-3xl font-bold leading-none">T{order.table_number}</p>
                       <p className="mt-1 text-xs font-semibold text-muted-foreground">#{order.batch_no}</p>
                     </div>
                     <div className="text-right">
                       <p
                         className={cn(
-                          'flex items-center justify-end gap-1 text-sm font-bold tabular-nums',
+                          'flex items-center justify-end gap-1 text-base font-bold tabular-nums',
                           late ? 'text-red-600' : warn ? 'text-amber-600' : 'text-muted-foreground',
                         )}
                       >
                         <Timer className="h-4 w-4" /> {timeAgo(since, now)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
+                        {late ? '● Late' : warn ? '● Running late' : '● Cooking'}
                       </p>
                     </div>
                   </div>

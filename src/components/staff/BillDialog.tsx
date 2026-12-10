@@ -9,6 +9,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/input';
 import { cn, money } from '@/lib/utils';
 import { Ban, Check, Printer, Receipt } from 'lucide-react';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 
 /**
  * Cloud Billing v1 — the bill view, shared by the waiter board and the
@@ -319,8 +320,8 @@ export function BillDialog({
                   <span className="text-xs">This bill stays in the records and never counts in sales.</span>
                 </p>
               ) : settled ? (
-                <div className="flex items-center gap-2 rounded-xl bg-[#e6f4ea] p-3">
-                  <Check className="h-5 w-5 shrink-0 text-[#137333]" />
+                <div className="animate-fade-in flex items-center gap-2 rounded-xl bg-[#e6f4ea] p-3">
+                  <Check className="animate-check-pop h-5 w-5 shrink-0 text-[#137333]" />
                   <div>
                     <p className="text-sm font-bold text-[#137333]">
                       Settled · {MODE_LABEL[(bill.order.payment_mode as PaymentMode) ?? 'cash']}
@@ -334,10 +335,21 @@ export function BillDialog({
                 </p>
               )}
 
+              {/* grand total = the northstar: biggest number on the bill, at the
+                  top, counting up on change (value change, never scale/pulse). */}
+              <div className="rounded-xl border border-border bg-card p-3 text-center">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Grand total · incl. taxes
+                </p>
+                <p className="mt-0.5 text-[28px] font-bold leading-8 tabular-nums">
+                  <AnimatedNumber value={c.total} />
+                </p>
+              </div>
+
               {/* items — from the backend bill, never recomputed here */}
               <ul className="space-y-1.5 text-sm">
                 {c.lines.map((line, i) => (
-                  <li key={i} className="flex items-baseline justify-between gap-2">
+                  <li key={i} className="flex min-h-[48px] items-center justify-between gap-2">
                     <span className="flex-1">
                       <span className="font-bold">{line.qty}×</span> {line.name}
                       {line.notes && (
@@ -349,7 +361,7 @@ export function BillDialog({
                         </span>
                       )}
                     </span>
-                    <span className="font-semibold">{money(line.amount)}</span>
+                    <span className="font-semibold tabular-nums">{money(line.amount)}</span>
                   </li>
                 ))}
               </ul>

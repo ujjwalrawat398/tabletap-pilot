@@ -120,6 +120,15 @@ function tableLabel(table: TableCard) {
   return 'Free';
 }
 
+/** status dot colour matching the tile tone — always dot AND word, never colour alone */
+function tableDot(table: TableCard) {
+  if (table.bill_requests > 0) return 'bg-[#7c3aed]';
+  if (table.open_calls > 0) return 'bg-[#b45309]';
+  if (table.pending_orders > 0) return 'bg-[#854d0e]';
+  if (table.status === 'occupied') return 'bg-[#1d4ed8]';
+  return 'bg-[#9ca3af]';
+}
+
 export function WaiterBoard({
   user,
   initial,
@@ -296,21 +305,41 @@ export function WaiterBoard({
   }
 
   const readyOrders = data.kitchen.filter((o) => o.status === 'ready');
+  // tables waiting too long: a pending order older than 10 minutes
+  const waitingLong = data.pending.filter(
+    (o) => now - new Date(o.created_at).getTime() > 10 * 60_000,
+  ).length;
 
   return (
     <StaffShell user={user} nav={[{ href: '/waiter', label: 'Tables', icon: LayoutGrid }]}>
       <main className="space-y-4 p-3 pb-24">
-        {/* summary */}
+        {/* summary — action counts, not money. Numbers stay black; only
+            "waiting too long" turns amber/red, always with the word. */}
         <div className="grid grid-cols-4 gap-2">
           {[
-            { label: 'Pending', value: data.pending.length, tone: 'bg-[#fef9c3] text-[#854d0e]' },
-            { label: 'Calls', value: data.calls.filter((c) => c.type === 'call').length, tone: 'bg-[#fef3e2] text-[#b45309]' },
-            { label: 'Bill', value: data.calls.filter((c) => c.type === 'bill').length, tone: 'bg-[#f3e8fd] text-[#7c3aed]' },
-            { label: 'Ready', value: readyOrders.length, tone: 'bg-[#e6f4ea] text-[#137333]' },
+            { label: 'New orders', value: data.pending.length, alert: false },
+            { label: 'Ready to serve', value: readyOrders.length, alert: false },
+            { label: 'Bills requested', value: data.calls.filter((c) => c.type === 'bill').length, alert: false },
+            { label: 'Waiting >10 min', value: waitingLong, alert: waitingLong > 0 },
           ].map((s) => (
-            <div key={s.label} className={cn('rounded-xl p-2 text-center', s.tone)}>
-              <p className="text-xl font-bold leading-none">{s.value}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide opacity-90">{s.label}</p>
+            <div
+              key={s.label}
+              className={cn(
+                'rounded-xl border border-border bg-card p-2 text-center shadow-soft',
+                s.alert && 'border-amber-400 bg-[#fef3e2]',
+              )}
+            >
+              <p
+                className={cn(
+                  'text-2xl font-bold leading-none tabular-nums',
+                  s.alert ? 'text-[#b45309]' : 'text-foreground',
+                )}
+              >
+                {s.value}
+              </p>
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {s.label}
+              </p>
             </div>
           ))}
         </div>
@@ -449,7 +478,10 @@ export function WaiterBoard({
           ) : (
             <div className="mt-2 space-y-2">
               {data.pending.map((order) => (
-                <article key={order.id} className="rounded-xl border border-border border-l-4 border-l-amber-400 bg-card p-3 shadow-soft">
+                <article
+                  key={order.id}
+                  className="animate-order-in rounded-xl border border-border border-l-4 border-l-amber-400 bg-card p-3 shadow-soft"
+                >
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-base font-semibold">Table {order.table_number}</p>
@@ -517,7 +549,7 @@ export function WaiterBoard({
                 <div
                   key={call.id}
                   className={cn(
-                    'flex items-center gap-2 rounded-xl border p-3',
+                    'animate-order-in flex items-center gap-2 rounded-xl border p-3',
                     call.type === 'bill'
                       ? 'border-[#e9d5ff] bg-[#f3e8fd] text-[#7c3aed]'
                       : 'border-[#fed7aa] bg-[#fef3e2] text-[#b45309]',
@@ -573,7 +605,10 @@ export function WaiterBoard({
                 title={callDetail ? `Table ${table.number} — ${callDetail}` : `Table ${table.number}, ${tableLabel(table)}`}
               >
                 <span className="text-lg font-bold leading-none">{table.number}</span>
-                <span className="text-[10px] font-bold uppercase tracking-wide">{tableLabel(table)}</span>
+                <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide">
+                  <span className={cn('h-2 w-2 rounded-full', tableDot(table))} aria-hidden />
+                  {tableLabel(table)}
+                </span>
                 {callDetail ? (
                   <span className="text-[10px] font-semibold opacity-90">{callDetail}</span>
                 ) : (
@@ -595,7 +630,7 @@ export function WaiterBoard({
               {readyOrders.map((order) => (
                 <div
                   key={order.id}
-                  className="flex items-center gap-2 rounded-xl border border-[#137333]/30 bg-[#e6f4ea] p-3 dark:border-emerald-500/40 dark:bg-emerald-500/10"
+                  className="animate-order-in flex items-center gap-2 rounded-xl border border-[#137333]/30 bg-[#e6f4ea] p-3 dark:border-emerald-500/40 dark:bg-emerald-500/10"
                 >
                   <ChefHat className="h-5 w-5 text-[#137333] dark:text-emerald-400" />
                   <div className="flex-1">
@@ -709,15 +744,15 @@ export function WaiterBoard({
                                     : order.status === 'ready'
                                       ? 'success'
                                       : order.status === 'confirmed' || order.status === 'preparing'
-                                        ? 'destructive' // in the kitchen: not ready until the chef taps Done
+                                        ? 'warning' // in the kitchen: not ready until the chef taps Done
                                         : 'secondary'
                               }
                             >
-                            {order.status === 'confirmed' || order.status === 'preparing'
-                              ? 'ready ✗'
-                              : order.status === 'ready'
-                                ? 'ready ✓'
-                                : order.status}
+                              {order.status === 'confirmed' || order.status === 'preparing'
+                                ? 'In kitchen'
+                                : order.status === 'ready'
+                                  ? 'Ready'
+                                  : order.status}
                             </Badge>
                           </div>
                         </div>
