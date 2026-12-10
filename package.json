@@ -23,7 +23,8 @@
     "test:games": "node scripts/game-clock-test.mjs",
     "test:multitenant": "node scripts/multitenant-test.mjs",
     "test:attack": "node scripts/attack-test.mjs",
-    "test:signup": "node scripts/signup-test.mjs"
+    "test:signup": "node scripts/signup-test.mjs",
+    "test:billing": "node scripts/billing-test.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.14",
