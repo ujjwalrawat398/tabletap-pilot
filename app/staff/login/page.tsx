@@ -22,7 +22,7 @@ export default async function LoginPage({
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-xl font-black text-primary-foreground">
           T
         </div>
-        <h1 className="mt-3 text-2xl font-bold">Staff sign in</h1>
+        <h1 className="mt-3 text-xl font-semibold">Staff sign in</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Waiter, kitchen and admin access. Guests do not need an account.
         </p>
