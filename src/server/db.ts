@@ -39,9 +39,9 @@ declare global {
  * session. Bump this file after changing supabase/migrations to force a rebuild
  * (production is unaffected — migrations run once, outside the app).
  */
-const DB_MIGRATIONS_VERSION = 11;
+const DB_MIGRATIONS_VERSION = 12;
 
-/** Does this database already carry the newest schema (migrations 0006 to 0011)? */
+/** Does this database already carry the newest schema (migrations 0006 to 0012)? */
 async function hasLatestSchema(lite: PGlite) {
   const { rows } = await lite.query<{ present: boolean }>(
     `select (exists (select 1 from information_schema.tables
@@ -64,7 +64,9 @@ async function hasLatestSchema(lite: PGlite) {
                         and column_name='subscription_status')
          and exists (select 1 from information_schema.columns
                       where table_schema='public' and table_name='restaurants'
-                        and column_name='approval_status')) as present`,
+                        and column_name='approval_status')
+         and exists (select 1 from information_schema.tables
+                      where table_schema='public' and table_name='demo_login_tokens')) as present`,
   );
   return Boolean(rows[0]?.present);
 }
