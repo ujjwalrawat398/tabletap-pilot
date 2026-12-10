@@ -5,6 +5,7 @@ import { ZodError, type ZodTypeAny, type TypeOf } from 'zod';
 import { AuthError } from '@/server/auth';
 import { DeviceCapError, SessionError } from '@/server/session';
 import { OrderError } from '@/server/repos/orders';
+import { BillingError } from '@/server/repos/billing';
 import { CartError } from '@/server/repos/cart';
 import { ServiceError } from '@/server/repos/service';
 import { GameError } from '@/server/repos/games';
@@ -27,6 +28,7 @@ export function handleApiError(err: unknown) {
   if (err instanceof SessionError) return jsonError(err.message, 401, { code: err.code });
   if (err instanceof AuthError) return jsonError(err.message, err.status, { code: 'AUTH' });
   if (err instanceof OrderError) return jsonError(err.message, err.status);
+  if (err instanceof BillingError) return jsonError(err.message, err.status);
   if (err instanceof CartError) return jsonError(err.message, 400);
   if (err instanceof ServiceError) return jsonError(err.message, err.status);
   if (err instanceof GameError) return jsonError(err.message, err.status);
