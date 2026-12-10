@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import { getStaffUser } from '@/server/auth';
 import { STAFF_HOME } from '@/lib/constants';
 import { LoginForm } from '@/components/staff/LoginForm';
@@ -22,6 +23,12 @@ export default async function LoginPage() {
         </p>
       </div>
       <LoginForm />
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        New restaurant?{' '}
+        <Link href="/signup" className="font-medium text-primary underline-offset-4 hover:underline">
+          Create Account
+        </Link>
+      </p>
     </main>
   );
 }
