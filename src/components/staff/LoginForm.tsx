@@ -7,12 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 
-const DEMO = [
-  { role: 'Admin', email: 'admin@spiceroute.test' },
-  { role: 'Waiter', email: 'waiter@spiceroute.test' },
-  { role: 'Kitchen', email: 'kitchen@spiceroute.test' },
-];
-
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = React.useState('');
@@ -83,29 +77,6 @@ export function LoginForm() {
       <Button type="submit" size="lg" className="w-full" loading={busy}>
         Sign in
       </Button>
-
-      <div className="rounded-xl border border-dashed border-border p-3">
-        <p className="text-xs font-semibold text-muted-foreground">Demo accounts (password: Demo@1234)</p>
-        <div className="mt-1 space-y-1">
-          {DEMO.map((d) => (
-            <button
-              key={d.email}
-              type="button"
-              onClick={() => {
-                setEmail(d.email);
-                setPassword('Demo@1234');
-              }}
-              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs hover:bg-secondary"
-            >
-              <span className="font-medium">{d.role}</span>
-              <span className="font-mono text-muted-foreground">{d.email}</span>
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Run <code className="rounded bg-secondary px-1">npm run seed:staff</code> once to create them.
-        </p>
-      </div>
     </form>
   );
 }
