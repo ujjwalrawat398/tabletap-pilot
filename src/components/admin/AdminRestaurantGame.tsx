@@ -97,13 +97,13 @@ export function AdminRestaurantGame() {
   const lastCancelled = view?.matches[0]?.cancelReason === 'not_enough_tables' ? view.matches[0] : null;
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-3">
+    <section className="rounded-xl border border-border bg-card p-3 shadow-soft">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-bold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           <Gamepad2 className="h-4 w-4" /> Restaurant game
         </h2>
         {!cur && (
-          <Button size="sm" onClick={() => act('restaurant-game-start')} loading={busy === 'restaurant-game-start'}>
+          <Button size="sm" variant="success" onClick={() => act('restaurant-game-start')} loading={busy === 'restaurant-game-start'}>
             Start restaurant game
           </Button>
         )}
@@ -122,7 +122,7 @@ export function AdminRestaurantGame() {
       )}
 
       {lastCancelled && !cur && (
-        <p className="mt-2 rounded-xl bg-red-50 p-2 text-xs font-medium text-red-700 dark:bg-red-500/10 dark:text-red-300" role="status">
+        <p className="mt-2 rounded-xl bg-[#fdf3f2] p-2 text-xs font-medium text-[#b3261e] dark:bg-red-500/10 dark:text-red-300" role="status">
           Last game was cancelled: not enough teams ({lastCancelled.tablesJoined} joined, 2 needed).
         </p>
       )}

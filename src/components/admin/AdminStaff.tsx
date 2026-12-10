@@ -119,7 +119,7 @@ export function AdminStaff({
           <p className="text-xs text-muted-foreground">
             {staff.filter((s) => s.is_active).length} active of {staff.length} accounts
           </p>
-          <Button onClick={() => setCreating(true)}>
+          <Button variant="success" onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4" /> Add staff
           </Button>
         </div>
@@ -153,6 +153,7 @@ export function AdminStaff({
                 </Button>
                 <Button
                   size="sm"
+                  variant="success"
                   loading={deciding === req.id}
                   onClick={() => decide(req, true)}
                   aria-label={`Approve ${req.full_name}`}
@@ -169,13 +170,13 @@ export function AdminStaff({
 
         <div className="space-y-2">
           {staff.map((row) => (
-            <article key={row.id} className="rounded-xl border border-border bg-card p-3">
+            <article key={row.id} className="rounded-xl border border-border bg-card p-3 shadow-soft">
               <div className="flex items-start gap-2">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e6f4ea] text-sm font-bold text-[#137333]">
                   {row.full_name.slice(0, 2).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-sm font-bold">
+                  <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
                     {row.full_name}
                     {row.id === user.id && (
                       <Badge variant="secondary" className="text-[10px]">
@@ -360,6 +361,7 @@ function CreateStaffDialog({
               Cancel
             </Button>
             <Button
+              variant="success"
               className="flex-1"
               onClick={save}
               loading={busy}
@@ -418,7 +420,7 @@ function ResetPasswordDialog({
             <Button variant="outline" className="flex-1" onClick={onClose}>
               Cancel
             </Button>
-            <Button className="flex-1" onClick={save} loading={busy} disabled={password.length < 8}>
+            <Button variant="success" className="flex-1" onClick={save} loading={busy} disabled={password.length < 8}>
               Reset password
             </Button>
           </div>

@@ -129,7 +129,7 @@ export function AdminMenu({
               className="pl-9"
             />
           </div>
-          <Button onClick={() => setEditingItem('new')}>
+          <Button variant="success" onClick={() => setEditingItem('new')}>
             <Plus className="h-4 w-4" /> Item
           </Button>
         </div>
@@ -140,7 +140,7 @@ export function AdminMenu({
             onClick={() => setActiveCategory('all')}
             className={cn(
               'min-h-[36px] shrink-0 rounded-lg px-3 text-xs font-semibold',
-              activeCategory === 'all' ? 'bg-primary text-primary-foreground' : 'bg-secondary',
+              activeCategory === 'all' ? 'bg-[hsl(var(--success))] text-white' : 'bg-secondary',
             )}
           >
             All ({items.length})
@@ -152,7 +152,7 @@ export function AdminMenu({
               onClick={() => setActiveCategory(c.id)}
               className={cn(
                 'min-h-[36px] shrink-0 rounded-lg px-3 text-xs font-semibold',
-                activeCategory === c.id ? 'bg-primary text-primary-foreground' : 'bg-secondary',
+                activeCategory === c.id ? 'bg-[hsl(var(--success))] text-white' : 'bg-secondary',
               )}
             >
               {c.name} ({items.filter((i) => i.category_id === c.id).length})
@@ -191,7 +191,7 @@ export function AdminMenu({
               <article
                 key={item.id}
                 className={cn(
-                  'rounded-xl border border-border bg-card p-3',
+                  'rounded-xl border border-border bg-card p-3 shadow-soft',
                   !item.is_available && 'opacity-70',
                 )}
               >
@@ -204,7 +204,7 @@ export function AdminMenu({
                     aria-label={item.is_veg ? 'Veg' : 'Non-veg'}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold">{item.name}</p>
+                    <p className="truncate text-sm font-semibold">{item.name}</p>
                     <p className="text-[11px] text-muted-foreground">
                       {categoryName(item.category_id)} · {item.prep_minutes} min
                     </p>
@@ -261,7 +261,7 @@ export function AdminMenu({
         </div>
 
         {categories.length > 0 && (
-          <section className="rounded-xl border border-border bg-card p-3">
+          <section className="rounded-xl border border-border bg-card p-3 shadow-soft">
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
               Categories
             </h3>
@@ -577,6 +577,7 @@ function ItemDialog({
               Cancel
             </Button>
             <Button
+              variant="success"
               className="flex-1"
               onClick={save}
               loading={busy}
@@ -688,7 +689,7 @@ function CategoryDialog({
             <Button variant="outline" className="flex-1" onClick={onClose}>
               Cancel
             </Button>
-            <Button className="flex-1" onClick={save} loading={busy} disabled={!form.name}>
+            <Button variant="success" className="flex-1" onClick={save} loading={busy} disabled={!form.name}>
               Save
             </Button>
           </div>

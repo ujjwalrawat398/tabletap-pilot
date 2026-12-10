@@ -49,7 +49,7 @@ export function AdminFeedback({ user, feedback: initial }: { user: StaffUser; fe
               onClick={() => setFilter(f)}
               className={cn(
                 'min-h-[38px] rounded-lg px-3 text-xs font-semibold capitalize',
-                filter === f ? 'bg-primary text-primary-foreground' : 'bg-secondary',
+                filter === f ? 'bg-[hsl(var(--success))] text-white' : 'bg-secondary',
               )}
             >
               {f}
@@ -67,7 +67,7 @@ export function AdminFeedback({ user, feedback: initial }: { user: StaffUser; fe
         </p>
 
         {visible.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+          <div className="rounded-xl border border-dashed border-border p-8 text-center">
             <MessageSquareHeart className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
             <p className="mt-2 text-sm font-semibold">Nothing here</p>
             <p className="text-xs text-muted-foreground">No {filter} feedback yet.</p>
@@ -78,8 +78,8 @@ export function AdminFeedback({ user, feedback: initial }: { user: StaffUser; fe
               <article
                 key={row.id}
                 className={cn(
-                  'rounded-2xl border bg-card p-3',
-                  row.status === 'new' ? 'border-amber-400' : 'border-border',
+                  'rounded-xl border bg-card p-3 shadow-soft',
+                  row.status === 'new' ? 'border-amber-300 border-l-4 border-l-amber-400' : 'border-border',
                 )}
               >
                 <div className="flex items-center gap-2">

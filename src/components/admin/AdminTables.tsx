@@ -100,7 +100,7 @@ export function AdminTables({
     <AdminShell user={user}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => setEditing('new')}>
+          <Button variant="success" onClick={() => setEditing('new')}>
             <Plus className="h-4 w-4" /> Add table
           </Button>
           <Button variant="outline" asChild>
@@ -120,14 +120,14 @@ export function AdminTables({
           {tables.map((table) => (
             <article
               key={table.id}
-              className="rounded-xl border border-border bg-card p-3 shadow-soft transition hover:border-primary/40"
+              className="rounded-xl border border-border bg-card p-3 shadow-soft transition hover:border-[#137333]/40"
             >
               <div className="flex items-start gap-2">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-lg font-black text-primary">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e6f4ea] text-lg font-bold text-[#137333]">
                   {table.number}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold">
+                  <p className="text-sm font-semibold">
                     Table {table.number}
                     {table.label && table.label.trim() !== `Table ${table.number}`
                       ? ` · ${table.label}`
@@ -146,7 +146,7 @@ export function AdminTables({
                   <button
                     type="button"
                     onClick={() => showQr(table)}
-                    className="tap rounded-lg text-primary hover:bg-secondary"
+                    className="tap rounded-lg text-[#137333] hover:bg-secondary"
                     aria-label={`Show QR for table ${table.number}`}
                   >
                     <QrCode className="h-5 w-5" />
@@ -216,7 +216,7 @@ export function AdminTables({
                   <Copy className="h-4 w-4" /> Copy link
                 </Button>
                 {qrImage && (
-                  <Button asChild className="flex-1">
+                  <Button asChild variant="success" className="flex-1">
                     <a href={qrImage} download={`table-${qrFor.number}-qr.png`}>
                       <Download className="h-4 w-4" /> Download PNG
                     </a>
@@ -227,7 +227,7 @@ export function AdminTables({
                 href={tableUrl(qrFor.table_code)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#137333] underline"
               >
                 Open as a guest <ExternalLink className="h-3 w-3" />
               </a>
@@ -339,7 +339,7 @@ function TableDialog({
             <Button variant="outline" className="flex-1" onClick={onClose}>
               Cancel
             </Button>
-            <Button className="flex-1" onClick={save} loading={busy}>
+            <Button variant="success" className="flex-1" onClick={save} loading={busy}>
               Save table
             </Button>
           </div>

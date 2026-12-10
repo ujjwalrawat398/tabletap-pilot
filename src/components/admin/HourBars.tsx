@@ -38,7 +38,7 @@ export function HourBars({
           >
             <div className="flex h-24 w-full items-end">
               <div
-                className={cn('w-full rounded-t', row ? 'bg-primary' : 'bg-secondary')}
+                className={cn('w-full rounded-t', row ? 'bg-[hsl(var(--success))]' : 'bg-secondary')}
                 style={{ height: `${Math.max(grow * 100, row ? 6 : 2)}%` }}
               />
             </div>

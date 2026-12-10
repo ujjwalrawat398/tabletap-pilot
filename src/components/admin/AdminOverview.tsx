@@ -51,28 +51,28 @@ export function AdminOverview({
       value: money(stats.todayRevenue),
       hint: `${stats.todayOrders} orders · avg ${money(report.averageOrderValue)}`,
       icon: IndianRupee,
-      tone: 'bg-emerald-600 text-white',
+      chip: 'bg-[#e6f4ea] text-[#137333]',
     },
     {
       label: 'Tables occupied',
       value: `${stats.occupiedTables}/${stats.totalTables}`,
       hint: `${stats.totalTables - stats.occupiedTables} free right now`,
       icon: Users,
-      tone: 'bg-blue-600 text-white',
+      chip: 'bg-[#dbeafe] text-[#1d4ed8]',
     },
     {
       label: 'Orders in progress',
       value: String(stats.pendingOrders + stats.kitchenOrders),
       hint: `${stats.pendingOrders} awaiting confirmation`,
       icon: ChefHat,
-      tone: 'bg-amber-500 text-black',
+      chip: 'bg-[#fef9c3] text-[#854d0e]',
     },
     {
       label: 'Open calls',
       value: String(stats.openCalls),
       hint: stats.openCalls ? 'Needs a waiter now' : 'All clear',
       icon: BellRing,
-      tone: stats.openCalls ? 'bg-fuchsia-600 text-white' : 'bg-secondary text-foreground',
+      chip: stats.openCalls ? 'bg-[#f3e8fd] text-[#7c3aed]' : 'bg-secondary text-muted-foreground',
     },
   ];
 
@@ -82,20 +82,22 @@ export function AdminOverview({
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {cards.map((c) => (
-            <div key={c.label} className={cn('rounded-2xl p-3', c.tone)}>
-              <c.icon className="h-5 w-5 opacity-80" />
-              <p className="mt-2 text-2xl font-black leading-none">{c.value}</p>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide opacity-90">
+            <div key={c.label} className="rounded-xl border border-border bg-card p-3 shadow-soft">
+              <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', c.chip)}>
+                <c.icon className="h-4 w-4" />
+              </span>
+              <p className="mt-2 text-2xl font-bold leading-none">{c.value}</p>
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {c.label}
               </p>
-              <p className="text-[10px] opacity-75">{c.hint}</p>
+              <p className="text-[11px] text-muted-foreground">{c.hint}</p>
             </div>
           ))}
         </div>
 
         <div className="grid gap-3 lg:grid-cols-2">
-          <section className="rounded-2xl border border-border bg-card p-4">
-            <h2 className="flex items-center gap-2 text-sm font-bold">
+          <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+            <h2 className="flex items-center gap-2 text-base font-semibold">
               <TrendingUp className="h-4 w-4" /> Revenue by hour (today)
             </h2>
             {report.byHour.length === 0 ? (
@@ -105,8 +107,8 @@ export function AdminOverview({
             )}
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-4">
-            <h2 className="text-sm font-bold">Top items today</h2>
+          <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+            <h2 className="text-base font-semibold">Top items today</h2>
             {report.topItems.length === 0 ? (
               <p className="mt-3 text-xs text-muted-foreground">Nothing sold yet.</p>
             ) : (
@@ -124,9 +126,9 @@ export function AdminOverview({
           </section>
         </div>
 
-        <section className="rounded-2xl border border-border bg-card p-4">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Floor status</h2>
+            <h2 className="text-base font-semibold">Floor status</h2>
             <Link href="/waiter" className="text-xs font-semibold text-primary underline">
               Open waiter board →
             </Link>
@@ -136,16 +138,16 @@ export function AdminOverview({
               <div
                 key={t.id}
                 className={cn(
-                  'rounded-lg p-2 text-center text-xs font-bold',
+                  'rounded-lg border p-2 text-center text-xs font-bold',
                   t.bill_requests > 0
-                    ? 'bg-fuchsia-600 text-white'
+                    ? 'border-[#e9d5ff] bg-[#f3e8fd] text-[#7c3aed]'
                     : t.open_calls > 0
-                      ? 'bg-orange-500 text-white'
+                      ? 'border-[#fed7aa] bg-[#fef3e2] text-[#b45309]'
                       : t.pending_orders > 0
-                        ? 'bg-amber-400 text-black'
+                        ? 'border-[#fde68a] bg-[#fef9c3] text-[#854d0e]'
                         : t.status === 'occupied'
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-secondary text-muted-foreground',
+                          ? 'border-[#bfdbfe] bg-[#dbeafe] text-[#1d4ed8]'
+                          : 'border-[#e3e6ea] bg-white text-muted-foreground',
                 )}
                 title={`Table ${t.number}`}
               >
@@ -158,27 +160,27 @@ export function AdminOverview({
         <div className="grid gap-3 sm:grid-cols-2">
           <Link
             href="/admin/feedback"
-            className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4"
+            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-soft"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
               <MessageSquareHeart className="h-5 w-5" />
             </span>
             <div className="flex-1">
-              <p className="text-sm font-bold">Private feedback</p>
+              <p className="text-sm font-semibold">Private feedback</p>
               <p className="text-xs text-muted-foreground">{stats.newFeedback} unread</p>
             </div>
             <Badge variant={stats.newFeedback ? 'warning' : 'muted'}>{stats.newFeedback}</Badge>
           </Link>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
               <Star className="h-5 w-5" />
             </span>
             <div className="flex-1">
-              <p className="text-sm font-bold">Average rating</p>
+              <p className="text-sm font-semibold">Average rating</p>
               <p className="text-xs text-muted-foreground">All public-review prompts</p>
             </div>
-            <span className="text-lg font-black">{stats.avgRating ?? '—'}</span>
+            <span className="text-lg font-bold">{stats.avgRating ?? '—'}</span>
           </div>
         </div>
 

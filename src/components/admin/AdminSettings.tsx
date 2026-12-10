@@ -271,8 +271,8 @@ export function AdminSettings({
     <AdminShell user={user}>
       <div className="space-y-4">
         {/* brand */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <Palette className="h-4 w-4" /> Brand
           </h2>
           <div className="mt-2 space-y-3">
@@ -320,7 +320,7 @@ export function AdminSettings({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="border-destructive/40 text-destructive"
+                    className="border-[#f0c6c2] text-[#b3261e] hover:bg-[#fdf3f2]"
                     onClick={() => setForm({ ...form, logoUrl: '' })}
                   >
                     <X className="h-4 w-4" /> Remove
@@ -370,8 +370,8 @@ export function AdminSettings({
         </section>
 
         {/* wifi */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <Wifi className="h-4 w-4" /> Wi-Fi card
           </h2>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -397,8 +397,8 @@ export function AdminSettings({
         </section>
 
         {/* reviews */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <Star className="h-4 w-4" /> Review routing
           </h2>
           <div className="mt-2">
@@ -417,8 +417,8 @@ export function AdminSettings({
         </section>
 
         {/* contact + socials */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <MapPin className="h-4 w-4" /> Contact &amp; social
           </h2>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -472,8 +472,8 @@ export function AdminSettings({
         </section>
 
         {/* billing */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <Percent className="h-4 w-4" /> Billing
           </h2>
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -510,8 +510,8 @@ export function AdminSettings({
         </section>
 
         {/* sounds */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <Volume2 className="h-4 w-4" /> Staff alert sounds
           </h2>
           <div className="mt-2 space-y-2">
@@ -559,7 +559,7 @@ export function AdminSettings({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="border-destructive/40 text-destructive"
+                        className="border-[#f0c6c2] text-[#b3261e] hover:bg-[#fdf3f2]"
                         onClick={() => removeCustomSound(event)}
                       >
                         <X className="h-4 w-4" /> Remove custom
@@ -589,8 +589,8 @@ export function AdminSettings({
         </section>
 
         {/* table codes and sessions */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <KeyRound className="h-4 w-4" /> Table codes &amp; sessions
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -716,14 +716,14 @@ export function AdminSettings({
           </label>
 
           {otpInvalid && (
-            <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+            <p className="mt-2 rounded-lg bg-[#fdf3f2] px-3 py-2 text-xs text-[#b3261e]">
               One of the values is outside the allowed range — check the numbers above.
             </p>
           )}
 
           <Button
             variant="outline"
-            className="mt-3 w-full border-red-300 text-red-700"
+            className="mt-3 w-full border-[#f0c6c2] text-[#b3261e] hover:bg-[#fdf3f2]"
             onClick={endAllSessions}
             loading={busy === 'panic'}
           >
@@ -736,8 +736,8 @@ export function AdminSettings({
         </section>
 
         {/* games */}
-        <section className="rounded-2xl border border-border bg-card p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
             <Settings2 className="h-4 w-4" /> Games
           </h2>
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -795,7 +795,7 @@ export function AdminSettings({
         </section>
 
         <div className="pt-1">
-          <Button size="lg" className="w-full" onClick={save} loading={Boolean(busy)}>
+          <Button size="lg" variant="success" className="w-full" onClick={save} loading={Boolean(busy)}>
             <Save className="h-5 w-5" /> Save all settings
           </Button>
           <p className="mt-2 text-center text-[11px] text-muted-foreground">

@@ -99,9 +99,9 @@ export function AdminGames({
         <AdminRestaurantGame />
 
         {/* categories */}
-        <section className="rounded-2xl border border-border bg-card p-3">
+        <section className="rounded-xl border border-border bg-card p-3 shadow-soft">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Quiz categories</h2>
+            <h2 className="text-base font-semibold">Quiz categories</h2>
             <Button size="sm" variant="outline" onClick={() => setEditingCategory(true)}>
               <Plus className="h-3.5 w-3.5" /> Category
             </Button>
@@ -122,13 +122,13 @@ export function AdminGames({
         </section>
 
         {/* questions */}
-        <section className="rounded-2xl border border-border bg-card p-3">
+        <section className="rounded-xl border border-border bg-card p-3 shadow-soft">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="flex-1 text-sm font-bold">Questions ({questions.length})</h2>
+            <h2 className="flex-1 text-base font-semibold">Questions ({questions.length})</h2>
             <Button size="sm" variant="outline" onClick={() => setImporting(true)}>
               <FileUp className="h-3.5 w-3.5" /> CSV import
             </Button>
-            <Button size="sm" onClick={() => setEditingQuestion('new')}>
+            <Button size="sm" variant="success" onClick={() => setEditingQuestion('new')}>
               <Plus className="h-3.5 w-3.5" /> Add
             </Button>
           </div>
@@ -139,7 +139,7 @@ export function AdminGames({
               onClick={() => setFilter('all')}
               className={cn(
                 'shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold',
-                filter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-secondary',
+                filter === 'all' ? 'bg-[hsl(var(--success))] text-white' : 'bg-secondary',
               )}
             >
               All
@@ -151,7 +151,7 @@ export function AdminGames({
                 onClick={() => setFilter(c.id)}
                 className={cn(
                   'shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold',
-                  filter === c.id ? 'bg-primary text-primary-foreground' : 'bg-secondary',
+                  filter === c.id ? 'bg-[hsl(var(--success))] text-white' : 'bg-secondary',
                 )}
               >
                 {c.name}
@@ -172,7 +172,7 @@ export function AdminGames({
                 <button
                   type="button"
                   onClick={() => setEditingQuestion(q)}
-                  className="tap rounded-lg text-xs font-semibold text-primary"
+                  className="tap rounded-lg text-xs font-semibold text-[#137333]"
                 >
                   Edit
                 </button>
@@ -203,9 +203,9 @@ export function AdminGames({
         </section>
 
         {/* prizes */}
-        <section className="rounded-2xl border border-border bg-card p-3">
+        <section className="rounded-xl border border-border bg-card p-3 shadow-soft">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold">
+            <h2 className="flex items-center gap-1.5 text-base font-semibold">
               <Trophy className="h-4 w-4 text-amber-500" /> Leaderboard prizes
             </h2>
             <Button size="sm" variant="outline" onClick={() => setEditingPrize('new')}>
@@ -235,7 +235,7 @@ export function AdminGames({
                 <button
                   type="button"
                   onClick={() => setEditingPrize(p)}
-                  className="text-xs font-semibold text-primary"
+                  className="text-xs font-semibold text-[#137333]"
                 >
                   Edit
                 </button>
@@ -433,7 +433,7 @@ function QuestionDialog({
                   className={cn(
                     'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold',
                     form.correctIndex === i
-                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      ? 'border-[#137333] bg-[#137333] text-white'
                       : 'border-border text-muted-foreground',
                   )}
                   aria-label={`Mark option ${i + 1} correct`}
@@ -491,6 +491,7 @@ function QuestionDialog({
               Cancel
             </Button>
             <Button
+              variant="success"
               className="flex-1"
               onClick={save}
               loading={busy}
@@ -629,7 +630,7 @@ function ImportDialog({
             </div>
           )}
 
-          <Button className="w-full" onClick={run} loading={busy} disabled={!csv.trim() || !categoryId}>
+          <Button variant="success" className="w-full" onClick={run} loading={busy} disabled={!csv.trim() || !categoryId}>
             Import questions
           </Button>
         </div>
@@ -702,7 +703,7 @@ function CategoryDialog({
             <Button variant="outline" className="flex-1" onClick={onClose}>
               Cancel
             </Button>
-            <Button className="flex-1" onClick={save} loading={busy} disabled={!form.name}>
+            <Button variant="success" className="flex-1" onClick={save} loading={busy} disabled={!form.name}>
               Save
             </Button>
           </div>
@@ -804,7 +805,7 @@ function PrizeDialog({
             <Button variant="outline" className="flex-1" onClick={onClose}>
               Cancel
             </Button>
-            <Button className="flex-1" onClick={save} loading={busy} disabled={!form.title}>
+            <Button variant="success" className="flex-1" onClick={save} loading={busy} disabled={!form.title}>
               Save prize
             </Button>
           </div>

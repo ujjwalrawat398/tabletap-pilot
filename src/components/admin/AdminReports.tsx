@@ -57,7 +57,7 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
   return (
     <AdminShell user={user}>
       <div className="space-y-4">
-        <section className="rounded-2xl border border-border bg-card p-3">
+        <section className="rounded-xl border border-border bg-card p-3 shadow-soft">
           <div className="flex flex-wrap items-end gap-2">
             <div>
               <Label htmlFor="from" className="text-xs">
@@ -71,7 +71,7 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
               </Label>
               <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 h-10" />
             </div>
-            <Button onClick={() => apply()} className="h-10">
+            <Button variant="success" onClick={() => apply()} className="h-10">
               Apply
             </Button>
             <div className="ml-auto flex gap-1">
@@ -90,22 +90,24 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
 
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {[
-            { label: 'Revenue', value: money(report.totalRevenue), icon: IndianRupee, tone: 'bg-emerald-600 text-white' },
-            { label: 'Orders', value: String(report.totalOrders), icon: Receipt, tone: 'bg-primary text-primary-foreground' },
-            { label: 'Avg order', value: money(report.averageOrderValue), icon: TrendingUp, tone: 'bg-blue-600 text-white' },
-            { label: 'Rejected', value: String(report.rejectedOrders), icon: Users, tone: 'bg-secondary text-foreground' },
+            { label: 'Revenue', value: money(report.totalRevenue), icon: IndianRupee, chip: 'bg-[#e6f4ea] text-[#137333]' },
+            { label: 'Orders', value: String(report.totalOrders), icon: Receipt, chip: 'bg-[#dbeafe] text-[#1d4ed8]' },
+            { label: 'Avg order', value: money(report.averageOrderValue), icon: TrendingUp, chip: 'bg-[#fef9c3] text-[#854d0e]' },
+            { label: 'Rejected', value: String(report.rejectedOrders), icon: Users, chip: 'bg-secondary text-muted-foreground' },
           ].map((c) => (
-            <div key={c.label} className={`rounded-2xl p-3 ${c.tone}`}>
-              <c.icon className="h-4 w-4 opacity-80" />
-              <p className="mt-1.5 text-xl font-black leading-none">{c.value}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide opacity-90">{c.label}</p>
+            <div key={c.label} className="rounded-xl border border-border bg-card p-3 shadow-soft">
+              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${c.chip}`}>
+                <c.icon className="h-4 w-4" />
+              </span>
+              <p className="mt-1.5 text-xl font-bold leading-none">{c.value}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{c.label}</p>
             </div>
           ))}
         </div>
 
-        <section className="rounded-2xl border border-border bg-card p-4">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Orders by hour</h2>
+            <h2 className="text-base font-semibold">Orders by hour</h2>
             <Button
               variant="ghost"
               size="sm"
@@ -126,9 +128,9 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
           )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-4">
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Top items</h2>
+            <h2 className="text-base font-semibold">Top items</h2>
             <Button
               variant="ghost"
               size="sm"
@@ -170,8 +172,8 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
         </section>
 
         <div className="grid gap-3 lg:grid-cols-2">
-          <section className="rounded-2xl border border-border bg-card p-4">
-            <h2 className="text-sm font-bold">Daily totals</h2>
+          <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+            <h2 className="text-base font-semibold">Daily totals</h2>
             <table className="mt-2 w-full text-sm">
               <tbody className="divide-y divide-border">
                 {report.byDay.map((d) => (
@@ -190,8 +192,8 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
             </table>
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-4">
-            <h2 className="text-sm font-bold">Top tables</h2>
+          <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+            <h2 className="text-base font-semibold">Top tables</h2>
             <table className="mt-2 w-full text-sm">
               <tbody className="divide-y divide-border">
                 {report.byTable.map((t) => (
