@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Label, Select, Textarea } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { playSound, unlockAudio } from '@/lib/sounds';
+import { gstinRegex } from '@/lib/validation';
 import { SOUND_OPTIONS, type SoundEvent } from '@/lib/constants';
 import type { StaffUser } from '@/types';
 import {
@@ -39,6 +40,9 @@ type Restaurant = {
   address: string | null;
   tax_percent: string | number;
   service_charge_percent: string | number;
+  // Cloud Billing v1: GSTIN + invoice prefix (null until set)
+  gstin?: string | null;
+  invoice_prefix?: string | null;
   // table-code / session rules (J1)
   otp_length?: number;
   otp_window_minutes?: number;
@@ -119,6 +123,13 @@ export function AdminSettings({
     serviceChargePercent: Number(restaurant.service_charge_percent ?? 0),
   });
 
+  // Cloud Billing v1 — GSTIN + invoice prefix. Only sent when the owner
+  // touches them: an untouched (or never opened) Billing section must not
+  // blank a GSTIN saved earlier. Clearing a field on purpose sends null.
+  const [gstin, setGstin] = React.useState(restaurant.gstin ?? '');
+  const [invoicePrefix, setInvoicePrefix] = React.useState(restaurant.invoice_prefix ?? '');
+  const [billingTouched, setBillingTouched] = React.useState(false);
+
   const [sounds, setSounds] = React.useState<Record<SoundEvent, string>>({
     new_order: settings.sounds?.new_order ?? 'chime',
     waiter_call: settings.sounds?.waiter_call ?? 'bell',
@@ -165,6 +176,19 @@ export function AdminSettings({
       push('Fix the table code settings first — a value is out of range.', 'error');
       return;
     }
+    // Cloud Billing v1: validate the billing fields before anything saves.
+    if (billingTouched) {
+      const cleanGstin = gstin.trim().toUpperCase();
+      if (cleanGstin && !gstinRegex.test(cleanGstin)) {
+        push('Invalid GSTIN — 15 characters, e.g. 09ABCDE1234F1Z5', 'error');
+        return;
+      }
+      const cleanPrefix = invoicePrefix.trim().toUpperCase();
+      if (cleanPrefix && !/^[A-Z0-9-]{1,12}$/.test(cleanPrefix)) {
+        push('Invoice prefix: up to 12 letters, digits or hyphens', 'error');
+        return;
+      }
+    }
     setBusy(true);
     try {
       await api.post('/api/admin/settings', {
@@ -181,6 +205,14 @@ export function AdminSettings({
         address: form.address || null,
         taxPercent: Number(form.taxPercent),
         serviceChargePercent: Number(form.serviceChargePercent),
+        // Only when touched: an absent field must not blank a saved GSTIN.
+        // An emptied field sends null — that is the explicit "clear it".
+        ...(billingTouched
+          ? {
+              gstin: gstin.trim() ? gstin.trim().toUpperCase() : null,
+              invoicePrefix: invoicePrefix.trim() ? invoicePrefix.trim().toUpperCase() : null,
+            }
+          : {}),
         sounds,
         games,
         otp,
@@ -507,6 +539,42 @@ export function AdminSettings({
           <p className="mt-1 text-[11px] text-muted-foreground">
             Applied on the server when an order is placed; the customer sees the breakdown.
           </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="gstin">GSTIN (for GST bills)</Label>
+              <Input
+                id="gstin"
+                value={gstin}
+                onChange={(e) => {
+                  setGstin(e.target.value.toUpperCase());
+                  setBillingTouched(true);
+                }}
+                placeholder="09ABCDE1234F1Z5"
+                maxLength={15}
+                className="mt-1 font-mono uppercase"
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                With a GSTIN, bills split tax into CGST + SGST. Leave blank for a plain Tax line.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="inv-prefix">Invoice prefix</Label>
+              <Input
+                id="inv-prefix"
+                value={invoicePrefix}
+                onChange={(e) => {
+                  setInvoicePrefix(e.target.value.toUpperCase());
+                  setBillingTouched(true);
+                }}
+                placeholder="SPICE-ROUTE"
+                maxLength={12}
+                className="mt-1 font-mono uppercase"
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Printed before the bill number, e.g. SPICE-ROUTE-0001. Up to 12 letters or digits.
+              </p>
+            </div>
+          </div>
         </section>
 
         {/* sounds */}

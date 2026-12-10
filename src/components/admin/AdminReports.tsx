@@ -3,13 +3,54 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminShell } from '@/components/staff/AdminShell';
+import { BillDialog } from '@/components/staff/BillDialog';
 import { HourBars } from '@/components/admin/HourBars';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Input, Label } from '@/components/ui/input';
-import { money } from '@/lib/utils';
+import { api } from '@/lib/api-client';
+import { cn, money } from '@/lib/utils';
 import { toCsv } from '@/lib/sanitize';
 import type { StaffUser } from '@/types';
 import { Download, IndianRupee, Receipt, TrendingUp, Users } from 'lucide-react';
+
+/** Cloud Billing v1 — settled bills + day-end totals by payment mode. */
+type BillRow = {
+  orderId: string;
+  invoiceNo: string;
+  settledAt: string;
+  tableNumber: number;
+  batchNo: number;
+  total: number;
+  paymentMode: 'cash' | 'upi' | 'card';
+  status: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+};
+
+type BillsSummary = {
+  bills: BillRow[];
+  byMode: Record<'cash' | 'upi' | 'card', { count: number; total: number }>;
+  grandTotal: number;
+  count: number;
+  voided: { count: number; total: number };
+};
+
+const MODE_LABEL: Record<'cash' | 'upi' | 'card', string> = { cash: 'Cash', upi: 'UPI', card: 'Card' };
+const MODE_TONE: Record<'cash' | 'upi' | 'card', string> = {
+  cash: 'bg-[#fef9c3] text-[#854d0e]',
+  upi: 'bg-[#e6f4ea] text-[#137333]',
+  card: 'bg-[#dbeafe] text-[#1d4ed8]',
+};
+
+function fmtBillTime(iso: string) {
+  return new Date(iso).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 type Report = {
   from: string;
@@ -38,6 +79,24 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
   const router = useRouter();
   const [from, setFrom] = React.useState(report.from);
   const [to, setTo] = React.useState(report.to);
+
+  // Cloud Billing v1 — settled bills for the same date range as the report.
+  const [bills, setBills] = React.useState<BillsSummary | null>(null);
+  const [billsError, setBillsError] = React.useState<string | null>(null);
+  const [billOrder, setBillOrder] = React.useState<{ id: string; tableNumber: number } | null>(null);
+
+  const loadBills = React.useCallback(async (f: string, t: string) => {
+    try {
+      setBillsError(null);
+      setBills(await api.get<BillsSummary>(`/api/admin/bills?from=${f}&to=${t}`));
+    } catch (err) {
+      setBillsError(err instanceof Error ? err.message : 'Could not load bills');
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadBills(report.from, report.to);
+  }, [report.from, report.to, loadBills]);
 
 
   function apply(next?: { from?: string; to?: string }) {
@@ -104,6 +163,107 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
             </div>
           ))}
         </div>
+
+        {/* Cloud Billing v1 — settled bills + day-end totals by payment mode */}
+        <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold">Bills</h2>
+            {bills && (
+              <span className="text-xs text-muted-foreground">
+                {bills.count} settled · {money(bills.grandTotal)}
+              </span>
+            )}
+          </div>
+
+          {billsError ? (
+            <p className="mt-2 rounded-lg bg-[#fdf3f2] p-2.5 text-xs text-[#b3261e]">{billsError}</p>
+          ) : !bills ? (
+            <div className="mt-2 space-y-2">
+              <div className="skeleton h-10 w-full" />
+              <div className="skeleton h-10 w-full" />
+            </div>
+          ) : (
+            <>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                {(['cash', 'upi', 'card'] as const).map((m) => (
+                  <div key={m} className={cn('rounded-xl p-2', MODE_TONE[m])}>
+                    <p className="text-base font-bold leading-none">{money(bills.byMode[m].total)}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide">
+                      {MODE_LABEL[m]} · {bills.byMode[m].count}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              {bills.voided.count > 0 && (
+                <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                  {bills.voided.count} voided bill{bills.voided.count === 1 ? '' : 's'} (
+                  {money(bills.voided.total)}) — kept in the list, never counted in sales.
+                </p>
+              )}
+
+              {bills.bills.length === 0 ? (
+                <p className="mt-3 rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+                  No settled bills in this range. Tap “Bill” on a ready order to settle one.
+                </p>
+              ) : (
+                <table className="mt-3 w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <th className="pb-1 font-semibold">Bill</th>
+                      <th className="pb-1 font-semibold">Table</th>
+                      <th className="pb-1 text-right font-semibold">Mode</th>
+                      <th className="pb-1 text-right font-semibold">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {bills.bills.map((b) => (
+                      <tr key={b.orderId}>
+                        <td className="py-2 pr-2">
+                          <button
+                            type="button"
+                            className="text-left underline-offset-2 hover:underline"
+                            onClick={() => setBillOrder({ id: b.orderId, tableNumber: b.tableNumber })}
+                            aria-label={`Reprint bill ${b.invoiceNo}`}
+                          >
+                            <span className="font-mono text-[13px] font-bold">{b.invoiceNo}</span>
+                            <span className="block text-[11px] text-muted-foreground">
+                              {fmtBillTime(b.settledAt)}
+                            </span>
+                            {b.voidedAt && (
+                              <span className="block text-[11px] font-semibold text-[#b3261e]">
+                                VOID{b.voidReason ? ` — ${b.voidReason}` : ''}
+                              </span>
+                            )}
+                          </button>
+                        </td>
+                        <td className="py-2">Table {b.tableNumber}</td>
+                        <td className="py-2 text-right">
+                          <Badge
+                            variant="outline"
+                            className={cn('border-transparent', MODE_TONE[b.paymentMode])}
+                          >
+                            {MODE_LABEL[b.paymentMode]}
+                          </Badge>
+                        </td>
+                        <td
+                          className={cn(
+                            'py-2 text-right font-semibold',
+                            b.voidedAt && 'text-muted-foreground line-through',
+                          )}
+                        >
+                          {money(b.total)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                Tap a bill to reprint it.
+              </p>
+            </>
+          )}
+        </section>
 
         <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
           <div className="flex items-center justify-between">
@@ -229,6 +389,13 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
           <Download className="h-4 w-4" /> Export full report (CSV)
         </Button>
       </div>
+
+      {/* Reprint a bill from the list */}
+      <BillDialog
+        order={billOrder}
+        onClose={() => setBillOrder(null)}
+        onChanged={() => void loadBills(report.from, report.to)}
+      />
     </AdminShell>
   );
 }
