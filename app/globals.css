@@ -96,3 +96,29 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Cloud Billing v1 — thermal bill print: only the bill prints, nothing else.
+   The .bill-print block is hidden on screen (Tailwind `hidden print:block`)
+   and this rule lifts it to the top-left of the page when printing. */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .bill-print,
+  .bill-print * {
+    visibility: visible !important;
+  }
+  .bill-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  @page {
+    size: auto;
+    margin: 8mm 0;
+  }
+}
