@@ -305,6 +305,22 @@ export const createRestaurantSchema = z.object({
   planMonths: z.number().int().min(0).max(36).default(12),
 });
 
+/**
+ * Public self-service signup (POST /api/public/signup). The restaurant
+ * sets its own owner password here — the super admin never types it.
+ * The plan is always 12 months from approval; the super admin sets it
+ * when approving, so signup carries no plan field.
+ */
+export const signupSchema = z.object({
+  name: z.string().min(2).max(120),
+  slug: slugSchema,
+  phone: z.string().max(30).optional().nullable(),
+  address: z.string().max(300).optional().nullable(),
+  ownerName: z.string().min(2).max(80),
+  ownerEmail: z.string().email().max(160),
+  ownerPassword: z.string().min(8).max(200),
+});
+
 export const setRestaurantStatusSchema = z.object({
   restaurantId: uuidSchema,
   status: z.enum(['active', 'suspended', 'cancelled']),

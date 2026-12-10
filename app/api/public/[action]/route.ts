@@ -45,7 +45,7 @@ function badTable() {
 }
 
 /** The table exists but its restaurant's subscription is inactive — the guest client shows the inactive screen. */
-function subscriptionInactive(table: { restaurant_name: string; effectiveStatus: 'active' | 'suspended' | 'cancelled' | 'expired' }) {
+function subscriptionInactive(table: { restaurant_name: string; effectiveStatus: 'active' | 'suspended' | 'cancelled' | 'expired' | 'pending' }) {
   const err = new SubscriptionError(table.restaurant_name, table.effectiveStatus);
   return NextResponse.json({ ok: false, error: err.message, code: err.code }, { status: 403 });
 }

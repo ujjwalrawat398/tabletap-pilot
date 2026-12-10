@@ -41,6 +41,8 @@ export const OTP_VERIFY_RATE_LIMIT = { attempts: 60, windowSeconds: 600 };
 export const WAITER_CALL_COOLDOWN_SECONDS = 30;
 export const ORDER_RATE_LIMIT = { perSession: 6, windowSeconds: 300 };
 export const LOGIN_RATE_LIMIT = { attempts: 8, windowSeconds: 600 };
+/** Public signup: 5 requests per hour per IP — enough for a real restaurant, too few for a spam flood. */
+export const SIGNUP_RATE_LIMIT = { attempts: 5, windowSeconds: 3600 };
 /** NFC/QR scans per IP. Walk-ins share the restaurant's Wi-Fi IP, so keep it loose. */
 export const SCAN_RATE_LIMIT = { attempts: 120, windowSeconds: 600 };
 export const QUIZ_ANSWER_RATE_LIMIT = { perPlayer: 40, windowSeconds: 300 };

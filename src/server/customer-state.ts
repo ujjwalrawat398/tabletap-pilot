@@ -140,6 +140,7 @@ export async function getGuestShell(tableCode: string): Promise<CustomerState | 
        from tables t join restaurants r on r.id = t.restaurant_id
       where t.table_code = $1
         and r.subscription_status = 'active' and r.is_active
+        and r.approval_status = 'approved'
         and (r.plan_ends_at is null or r.plan_ends_at > now())`,
     [tableCode],
   );
@@ -179,6 +180,7 @@ export async function getMenuForCode(tableCode: string) {
          from tables t join restaurants r on r.id = t.restaurant_id
         where t.table_code = $1 and t.is_active
           and r.subscription_status = 'active' and r.is_active
+          and r.approval_status = 'approved'
           and (r.plan_ends_at is null or r.plan_ends_at > now())`,
       [tableCode],
     );

@@ -22,7 +22,8 @@
     "test:password": "node scripts/password-flow-test.mjs",
     "test:games": "node scripts/game-clock-test.mjs",
     "test:multitenant": "node scripts/multitenant-test.mjs",
-    "test:attack": "node scripts/attack-test.mjs"
+    "test:attack": "node scripts/attack-test.mjs",
+    "test:signup": "node scripts/signup-test.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.14",
