@@ -60,6 +60,10 @@ export type OrderView = {
   preparing_at: string | null;
   ready_at: string | null;
   rejected_reason: string | null;
+  /** Cloud Billing v1: set when the order is settled (paid). */
+  invoice_no?: string | null;
+  payment_mode?: string | null;
+  settled_at?: string | null;
   items: OrderItemView[];
   /** Pending queue only: when the table's visit started, and how many phones joined. */
   session_started_at?: string | null;
