@@ -114,13 +114,14 @@ export function KitchenBoard({
                 <article
                   key={order.id}
                   className={cn(
-                    'rounded-2xl border-4 bg-card p-4 shadow-card',
-                    late ? 'border-red-600' : warn ? 'border-amber-500' : 'border-border',
+                    'rounded-xl bg-card p-4 shadow-soft',
+                    // late / warn stay UNMISSABLE: thick strong borders, even in the light theme
+                    late ? 'border-4 border-red-600' : warn ? 'border-4 border-amber-500' : 'border border-border',
                   )}
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-3xl font-black leading-none">T{order.table_number}</p>
+                      <p className="text-2xl font-bold leading-none">T{order.table_number}</p>
                       <p className="mt-1 text-xs font-semibold text-muted-foreground">#{order.batch_no}</p>
                     </div>
                     <div className="text-right">
@@ -137,8 +138,8 @@ export function KitchenBoard({
 
                   <ul className="mt-3 space-y-1.5">
                     {order.items.map((item) => (
-                      <li key={item.id} className="flex items-baseline gap-2 text-lg font-semibold leading-tight">
-                        <span className="font-black text-primary">{item.qty}×</span>
+                      <li key={item.id} className="flex items-baseline gap-2 text-base font-semibold leading-tight">
+                        <span className="font-bold text-[hsl(var(--success))]">{item.qty}×</span>
                         <span className="flex-1">{item.name_snapshot}</span>
                       </li>
                     ))}

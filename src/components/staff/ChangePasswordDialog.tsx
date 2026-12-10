@@ -185,7 +185,7 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
             <Button variant="outline" className="flex-1" onClick={onClose}>
               Close
             </Button>
-            <Button className="flex-1" onClick={submit} loading={busy} disabled={!ready}>
+            <Button variant="success" className="flex-1" onClick={submit} loading={busy} disabled={!ready}>
               {needsApproval ? 'Send for approval' : 'Change password'}
             </Button>
           </div>

@@ -74,7 +74,7 @@ export function LoginForm() {
         </p>
       )}
 
-      <Button type="submit" size="lg" className="w-full" loading={busy}>
+      <Button type="submit" size="lg" variant="success" className="w-full" loading={busy}>
         Sign in
       </Button>
     </form>

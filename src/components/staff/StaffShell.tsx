@@ -84,7 +84,7 @@ export function StaffShell({ user, children, nav = [] }: Props) {
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="flex items-center gap-2 px-3 py-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold leading-tight">{user.restaurant_name}</p>
+            <p className="truncate text-base font-semibold leading-tight">{user.restaurant_name}</p>
             <p className="truncate text-[11px] text-muted-foreground">
               {user.full_name} · {user.role}
             </p>
@@ -133,7 +133,7 @@ export function StaffShell({ user, children, nav = [] }: Props) {
           <button
             type="button"
             onClick={enableSound}
-            className="flex w-full items-center justify-center gap-2 bg-[hsl(var(--warning))] py-2 text-xs font-bold text-black"
+            className="flex w-full items-center justify-center gap-2 border-b border-[#fde68a] bg-[#fef3e2] py-2 text-xs font-bold text-[#92400e]"
           >
             <VolumeX className="h-4 w-4" /> Tap to enable sound alerts
           </button>
@@ -156,7 +156,9 @@ export function StaffShell({ user, children, nav = [] }: Props) {
                   href={item.href}
                   className={cn(
                     'flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold',
-                    active ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground',
+                    active
+                      ? 'bg-[hsl(var(--success))] text-white shadow-sm'
+                      : 'border border-border bg-white text-muted-foreground',
                   )}
                 >
                   <item.icon className="h-4 w-4" /> {item.label}

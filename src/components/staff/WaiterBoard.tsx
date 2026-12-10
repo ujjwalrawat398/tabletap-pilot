@@ -75,11 +75,11 @@ type TableDetail = {
 };
 
 function tableTone(table: TableCard) {
-  if (table.bill_requests > 0) return 'bg-fuchsia-600 text-white border-fuchsia-700';
-  if (table.open_calls > 0) return 'bg-orange-500 text-white border-orange-600';
-  if (table.pending_orders > 0) return 'bg-amber-400 text-black border-amber-500';
-  if (table.status === 'occupied') return 'bg-blue-600 text-white border-blue-700';
-  return 'bg-card text-foreground border-border';
+  if (table.bill_requests > 0) return 'border-[#e9d5ff] bg-[#f3e8fd] text-[#7c3aed]';
+  if (table.open_calls > 0) return 'border-[#fed7aa] bg-[#fef3e2] text-[#b45309]';
+  if (table.pending_orders > 0) return 'border-[#fde68a] bg-[#fef9c3] text-[#854d0e]';
+  if (table.status === 'occupied') return 'border-[#bfdbfe] bg-[#dbeafe] text-[#1d4ed8]';
+  return 'border-[#e3e6ea] bg-white text-muted-foreground';
 }
 
 /** big, unambiguous digits: a waiter reads these out loud across a noisy room */
@@ -99,10 +99,10 @@ function CodeChip({
       data-code-state={state}
       data-table-number={tableNumber}
       className={cn(
-        'select-all rounded-lg px-2 py-1 font-mono text-2xl font-black tracking-[0.35em]',
-        tone === 'live' && 'bg-emerald-600 text-white',
-        tone === 'warn' && 'bg-red-600 text-white',
-        tone === 'dead' && 'bg-muted text-muted-foreground line-through',
+        'select-all rounded-lg border px-2 py-1 font-mono text-2xl font-black tracking-[0.35em]',
+        tone === 'live' && 'border-[#137333]/30 bg-white text-[#137333]',
+        tone === 'warn' && 'border-red-300 bg-white text-red-600',
+        tone === 'dead' && 'border-border bg-muted text-muted-foreground line-through',
       )}
       aria-label={`code ${code.split('').join(' ')}`}
     >
@@ -300,13 +300,13 @@ export function WaiterBoard({
         {/* summary */}
         <div className="grid grid-cols-4 gap-2">
           {[
-            { label: 'Pending', value: data.pending.length, tone: 'bg-amber-400 text-black' },
-            { label: 'Calls', value: data.calls.filter((c) => c.type === 'call').length, tone: 'bg-orange-500 text-white' },
-            { label: 'Bill', value: data.calls.filter((c) => c.type === 'bill').length, tone: 'bg-fuchsia-600 text-white' },
-            { label: 'Ready', value: readyOrders.length, tone: 'bg-emerald-600 text-white' },
+            { label: 'Pending', value: data.pending.length, tone: 'bg-[#fef9c3] text-[#854d0e]' },
+            { label: 'Calls', value: data.calls.filter((c) => c.type === 'call').length, tone: 'bg-[#fef3e2] text-[#b45309]' },
+            { label: 'Bill', value: data.calls.filter((c) => c.type === 'bill').length, tone: 'bg-[#f3e8fd] text-[#7c3aed]' },
+            { label: 'Ready', value: readyOrders.length, tone: 'bg-[#e6f4ea] text-[#137333]' },
           ].map((s) => (
             <div key={s.label} className={cn('rounded-xl p-2 text-center', s.tone)}>
-              <p className="text-xl font-black leading-none">{s.value}</p>
+              <p className="text-xl font-bold leading-none">{s.value}</p>
               <p className="text-[10px] font-semibold uppercase tracking-wide opacity-90">{s.label}</p>
             </div>
           ))}
@@ -315,7 +315,7 @@ export function WaiterBoard({
         {/* table codes (OTP) — the waiter reads these out to guests at the table */}
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Table codes</h2>
+            <h2 className="text-base font-semibold">Table codes</h2>
             {(data.otps?.length ?? 0) > 0 && (
               <Badge variant="outline">{data.otps!.length} waiting</Badge>
             )}
@@ -331,20 +331,20 @@ export function WaiterBoard({
                 <article
                   key={otp.id}
                   className={cn(
-                    'rounded-2xl border-2 bg-card p-3 shadow-soft',
+                    'rounded-xl border bg-card p-3 shadow-soft',
                     // a dead code is not actionable: keep it grey, not green
                     otp.state !== 'live'
                       ? 'border-border bg-muted/40'
                       : otp.admin_alert
-                        ? 'border-red-600'
+                        ? 'border-2 border-red-600'
                         : otp.overdue
-                          ? 'border-red-400'
-                          : 'border-emerald-500',
+                          ? 'border-2 border-red-400'
+                          : 'border-[#137333]/40',
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-base font-black">Table {otp.table_number}</p>
+                      <p className="text-base font-semibold">Table {otp.table_number}</p>
                       <p className="text-[11px] text-muted-foreground">
                         asked {timeAgo(otp.created_at, now)} ago
                         {otp.table_state === 'open' &&
@@ -377,14 +377,14 @@ export function WaiterBoard({
                       <span className="text-muted-foreground">Expired</span>
                     )}
                     {otp.joined_phones > 0 && (
-                      <span className="ml-auto rounded-full bg-blue-600 px-2 py-0.5 font-semibold text-white">
+                      <span className="ml-auto rounded-full bg-[#dbeafe] px-2 py-0.5 font-semibold text-[#1d4ed8]">
                         {otp.joined_phones} joined
                       </span>
                     )}
                   </div>
 
                   {otp.table_state === 'open' && (
-                    <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-900">
+                    <p className="mt-2 rounded-lg bg-[#fef3e2] px-2 py-1 text-[11px] font-medium text-[#92400e]">
                       A visit is still open on this table
                       {otp.session_items > 0 && ` · ${otp.session_items} item(s) ordered`}. Same party
                       keeps it; New party ends it.
@@ -433,7 +433,7 @@ export function WaiterBoard({
         {/* pending orders */}
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Orders waiting for you</h2>
+            <h2 className="text-base font-semibold">Orders waiting for you</h2>
             <Button variant="ghost" size="sm" onClick={loadBoard}>
               <RefreshCw className="h-4 w-4" /> Refresh
             </Button>
@@ -446,10 +446,10 @@ export function WaiterBoard({
           ) : (
             <div className="mt-2 space-y-2">
               {data.pending.map((order) => (
-                <article key={order.id} className="rounded-2xl border-2 border-amber-400 bg-card p-3 shadow-soft">
+                <article key={order.id} className="rounded-xl border border-border border-l-4 border-l-amber-400 bg-card p-3 shadow-soft">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-base font-black">Table {order.table_number}</p>
+                      <p className="text-base font-semibold">Table {order.table_number}</p>
                       <p className="text-[11px] text-muted-foreground">
                         Batch #{order.batch_no} · {timeAgo(order.created_at, now)} ago ·{' '}
                         {money(order.total)}
@@ -479,6 +479,7 @@ export function WaiterBoard({
 
                   <div className="mt-3 flex gap-2">
                     <Button
+                      variant="success"
                       className="flex-1"
                       onClick={() => decide(order, 'confirm')}
                       loading={busy === order.id + 'confirm'}
@@ -487,7 +488,7 @@ export function WaiterBoard({
                     </Button>
                     <Button
                       variant="outline"
-                      className="flex-1 border-destructive/40 text-destructive"
+                      className="flex-1 border-[#f0c6c2] bg-white text-[#b3261e] hover:bg-[#fdf3f2]"
                       onClick={() => setRejecting(order)}
                       disabled={busy !== null}
                     >
@@ -502,7 +503,7 @@ export function WaiterBoard({
 
         {/* calls */}
         <section>
-          <h2 className="text-sm font-bold">Live calls</h2>
+          <h2 className="text-base font-semibold">Live calls</h2>
           {data.calls.length === 0 ? (
             <p className="mt-2 rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
               No waiter calls or bill requests.
@@ -513,8 +514,10 @@ export function WaiterBoard({
                 <div
                   key={call.id}
                   className={cn(
-                    'flex items-center gap-2 rounded-xl p-3 text-white',
-                    call.type === 'bill' ? 'bg-fuchsia-600' : 'bg-orange-500',
+                    'flex items-center gap-2 rounded-xl border p-3',
+                    call.type === 'bill'
+                      ? 'border-[#e9d5ff] bg-[#f3e8fd] text-[#7c3aed]'
+                      : 'border-[#fed7aa] bg-[#fef3e2] text-[#b45309]',
                   )}
                 >
                   {call.type === 'bill' ? <Receipt className="h-5 w-5" /> : <BellRing className="h-5 w-5" />}
@@ -540,7 +543,7 @@ export function WaiterBoard({
 
         {/* table grid */}
         <section>
-          <h2 className="text-sm font-bold">Tables</h2>
+          <h2 className="text-base font-semibold">Tables</h2>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {data.tables.map((table) => {
               // open calls on this table, oldest first — so the tile can say what
@@ -560,13 +563,13 @@ export function WaiterBoard({
                 type="button"
                 onClick={() => openTable(table)}
                 className={cn(
-                  'flex min-h-[84px] flex-col items-start justify-between rounded-2xl border-2 p-2.5 text-left transition active:scale-[.98]',
+                  'flex min-h-[84px] flex-col items-start justify-between rounded-xl border p-2.5 text-left shadow-sm transition active:scale-[.98]',
                   tableTone(table),
                 )}
                 aria-label={`Table ${table.number}, ${tableLabel(table)}${callDetail ? `, ${callDetail}` : ''}`}
                 title={callDetail ? `Table ${table.number} — ${callDetail}` : `Table ${table.number}, ${tableLabel(table)}`}
               >
-                <span className="text-lg font-black leading-none">{table.number}</span>
+                <span className="text-lg font-bold leading-none">{table.number}</span>
                 <span className="text-[10px] font-bold uppercase tracking-wide">{tableLabel(table)}</span>
                 {callDetail ? (
                   <span className="text-[10px] font-semibold opacity-90">{callDetail}</span>
@@ -584,14 +587,14 @@ export function WaiterBoard({
         {/* ready to serve */}
         {readyOrders.length > 0 && (
           <section>
-            <h2 className="text-sm font-bold">Ready to serve</h2>
+            <h2 className="text-base font-semibold">Ready to serve</h2>
             <div className="mt-2 space-y-2">
               {readyOrders.map((order) => (
                 <div
                   key={order.id}
-                  className="flex items-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 p-3 dark:bg-emerald-500/10"
+                  className="flex items-center gap-2 rounded-xl border border-[#137333]/30 bg-[#e6f4ea] p-3 dark:border-emerald-500/40 dark:bg-emerald-500/10"
                 >
-                  <ChefHat className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+                  <ChefHat className="h-5 w-5 text-[#137333] dark:text-emerald-400" />
                   <div className="flex-1">
                     <p className="text-sm font-bold">Table {order.table_number}</p>
                     <p className="text-[11px] text-muted-foreground">
@@ -653,7 +656,7 @@ export function WaiterBoard({
                   {detail.calls
                     .filter((c) => c.status === 'open')
                     .map((call) => (
-                      <Button key={call.id} size="sm" onClick={() => handleCall(call.id)}>
+                      <Button key={call.id} size="sm" variant="success" onClick={() => handleCall(call.id)}>
                         {call.type === 'bill' ? <ReceiptText className="h-4 w-4" /> : <BellRing className="h-4 w-4" />}
                         Mark {call.type === 'bill' ? 'bill handled' : 'call handled'}
                       </Button>
@@ -662,7 +665,7 @@ export function WaiterBoard({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="border-destructive/40 text-destructive"
+                      className="border-[#f0c6c2] bg-white text-[#b3261e] hover:bg-[#fdf3f2]"
                       onClick={() => closeTableSession(detail.session!.id)}
                       loading={busy === 'close'}
                     >
