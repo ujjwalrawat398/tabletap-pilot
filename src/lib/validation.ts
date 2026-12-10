@@ -3,6 +3,36 @@ import { z } from 'zod';
 /** Every server input is validated with these schemas (spec §14). */
 
 export const uuidSchema = z.string().uuid();
+
+/**
+ * GSTIN: 2-digit state code + 5-letter PAN + 4 digits + 1 letter +
+ * 1 alphanumeric entity code + 'Z' + 1 check character (15 chars).
+ */
+export const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+export const gstinSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(gstinRegex, 'Invalid GSTIN — 15 characters, e.g. 09ABCDE1234F1Z5');
+
+/** Invoice prefix: short uppercase tag printed before the number (e.g. SPICE-0001). */
+export const invoicePrefixSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{1,12}$/, 'Invoice prefix: up to 12 letters, digits or hyphens');
+
+export const paymentModeSchema = z.enum(['cash', 'upi', 'card']);
+
+export const settleSchema = z.object({
+  orderId: uuidSchema,
+  paymentMode: paymentModeSchema,
+});
+
+export const voidBillSchema = z.object({
+  orderId: uuidSchema,
+  reason: z.string().trim().min(3, 'Give a short reason for voiding this bill.').max(200),
+});
 export const tableCodeSchema = z
   .string()
   .min(10, 'Invalid table code')
@@ -189,6 +219,8 @@ export const settingsSchema = z.object({
   address: z.string().max(200).optional().nullable(),
   taxPercent: z.number().min(0).max(30).optional(),
   serviceChargePercent: z.number().min(0).max(20).optional(),
+  gstin: gstinSchema.nullable().optional(),
+  invoicePrefix: invoicePrefixSchema.nullable().optional(),
   sounds: z
     .object({
       new_order: soundValueSchema,
