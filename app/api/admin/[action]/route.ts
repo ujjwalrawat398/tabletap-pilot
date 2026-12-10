@@ -43,6 +43,7 @@ import {
   getRestaurant,
 } from '@/server/repos/service';
 import { getDashboardStats, getSalesReport, getAuditLog } from '@/server/repos/reports';
+import { getBills } from '@/server/repos/billing';
 import { listStaff, setStaffActive, setStaffRole, countActiveAdmins } from '@/server/repos/staff';
 import { decidePasswordRequest, listPendingRequests } from '@/server/repos/password-requests';
 import {
@@ -116,6 +117,18 @@ export async function GET(req: Request, props: { params: Promise<{ action: strin
         if (!from || !to) return jsonError('Invalid date range. Use YYYY-MM-DD.', 422);
         const report = await getSalesReport(rid, from, to);
         return NextResponse.json({ ok: true, data: report });
+      }
+
+      /** Cloud Billing v1 — settled bills + day-end totals by payment mode. */
+      case 'bills': {
+        const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+        const fromRaw = url.searchParams.get('from') ?? new Date().toISOString().slice(0, 10);
+        const toRaw = url.searchParams.get('to') ?? new Date().toISOString().slice(0, 10);
+        const from = dateRe.test(fromRaw) && !Number.isNaN(Date.parse(fromRaw)) ? fromRaw : null;
+        const to = dateRe.test(toRaw) && !Number.isNaN(Date.parse(toRaw)) ? toRaw : null;
+        if (!from || !to) return jsonError('Invalid date range. Use YYYY-MM-DD.', 422);
+        const bills = await getBills(rid, from, to);
+        return NextResponse.json({ ok: true, data: bills });
       }
 
       case 'settings': {
@@ -510,6 +523,11 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
           address: body.address,
           tax_percent: body.taxPercent,
           service_charge_percent: body.serviceChargePercent,
+          // Only when the client actually sent them: an absent field must not
+          // blank a GSTIN/prefix saved earlier (the settings form sends them
+          // only once its Billing section exists).
+          ...(body.gstin !== undefined ? { gstin: body.gstin } : {}),
+          ...(body.invoicePrefix !== undefined ? { invoice_prefix: body.invoicePrefix } : {}),
         });
 
         if (body.sounds) {
