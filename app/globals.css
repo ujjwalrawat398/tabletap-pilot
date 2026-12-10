@@ -4,24 +4,24 @@
 
 @layer base {
   :root {
-    --background: 30 33% 98%;
-    --foreground: 24 20% 12%;
+    --background: 220 14% 97%;
+    --foreground: 210 7% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 24 20% 12%;
+    --card-foreground: 210 7% 12%;
     --primary: 16 81% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 30 20% 94%;
-    --secondary-foreground: 24 20% 18%;
-    --muted: 30 16% 94%;
-    --muted-foreground: 24 8% 40%;
+    --secondary: 220 14% 95%;
+    --secondary-foreground: 220 8% 22%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 4% 39%;
     --accent: 16 81% 96%;
     --accent-foreground: 16 81% 32%;
     --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 60% 38%;
+    --success: 140 72% 26%;
     --warning: 38 92% 45%;
-    --border: 30 14% 88%;
-    --input: 30 14% 84%;
+    --border: 216 12% 90%;
+    --input: 216 12% 84%;
     --ring: 16 81% 53%;
     --radius: 0.9rem;
   }
@@ -80,7 +80,7 @@
   }
 
   .staff-card {
-    @apply rounded-2xl border-2 border-border bg-card p-4 shadow-soft;
+    @apply rounded-xl border border-border bg-card p-4 shadow-soft;
   }
 
   .no-scrollbar::-webkit-scrollbar { display: none; }
