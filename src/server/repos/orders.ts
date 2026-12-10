@@ -35,6 +35,10 @@ export type OrderView = {
   preparing_at: string | null;
   ready_at: string | null;
   rejected_reason: string | null;
+  /** Cloud Billing v1: set when the order is settled (paid). */
+  invoice_no: string | null;
+  payment_mode: string | null;
+  settled_at: string | null;
   /** Pending queue only: when the table's visit started, and how many phones joined. */
   session_started_at?: string | null;
   session_devices?: number;
@@ -206,6 +210,9 @@ async function attachItems(orders: any[]) {
       preparing_at: o.preparing_at,
       ready_at: o.ready_at,
       rejected_reason: o.rejected_reason,
+      invoice_no: o.invoice_no ?? null,
+      payment_mode: o.payment_mode ?? null,
+      settled_at: o.settled_at ?? null,
       session_started_at: o.session_started_at ?? null,
       session_devices: o.session_devices !== undefined ? Number(o.session_devices) : undefined,
       items: grouped.get(o.id) ?? [],

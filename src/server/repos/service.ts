@@ -336,6 +336,8 @@ export async function updateRestaurant(restaurantId: string, patch: Record<strin
     'address',
     'tax_percent',
     'service_charge_percent',
+    'gstin',
+    'invoice_prefix',
   ];
   // A partial save (e.g. only the code settings) must not blank the other columns:
   // keep only keys that were actually provided.
