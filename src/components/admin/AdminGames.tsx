@@ -684,7 +684,7 @@ function CategoryDialog({
                 value={form.emoji}
                 onChange={(e) => setForm({ ...form, emoji: e.target.value })}
                 className="mt-1 text-center"
-                placeholder="🎬"
+                placeholder="—"
                 maxLength={4}
               />
             </div>

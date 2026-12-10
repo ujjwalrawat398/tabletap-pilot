@@ -2,18 +2,15 @@
 
 import Link from 'next/link';
 import { AdminShell } from '@/components/staff/AdminShell';
-import { HourBars } from '@/components/admin/HourBars';
+import { KpiCard } from '@/components/admin/KpiCard';
+import { RevenueLineChart, RevenueSparkline } from '@/components/admin/RevenueLineChart';
 import { Badge } from '@/components/ui/badge';
 import { cn, money, timeAgo } from '@/lib/utils';
 import type { StaffUser, TableCard } from '@/types';
 import {
-  BellRing,
-  ChefHat,
-  IndianRupee,
   MessageSquareHeart,
   Star,
   TrendingUp,
-  Users,
 } from 'lucide-react';
 
 type Stats = {
@@ -45,83 +42,79 @@ export function AdminOverview({
   tables: TableCard[];
   report: Report;
 }) {
-  const cards = [
-    {
-      label: "Today's revenue",
-      value: money(stats.todayRevenue),
-      hint: `${stats.todayOrders} orders · avg ${money(report.averageOrderValue)}`,
-      icon: IndianRupee,
-      chip: 'bg-[#e6f4ea] text-[#137333]',
-    },
-    {
-      label: 'Tables occupied',
-      value: `${stats.occupiedTables}/${stats.totalTables}`,
-      hint: `${stats.totalTables - stats.occupiedTables} free right now`,
-      icon: Users,
-      chip: 'bg-[#dbeafe] text-[#1d4ed8]',
-    },
-    {
-      label: 'Orders in progress',
-      value: String(stats.pendingOrders + stats.kitchenOrders),
-      hint: `${stats.pendingOrders} awaiting confirmation`,
-      icon: ChefHat,
-      chip: 'bg-[#fef9c3] text-[#854d0e]',
-    },
-    {
-      label: 'Open calls',
-      value: String(stats.openCalls),
-      hint: stats.openCalls ? 'Needs a waiter now' : 'All clear',
-      icon: BellRing,
-      chip: stats.openCalls ? 'bg-[#f3e8fd] text-[#7c3aed]' : 'bg-secondary text-muted-foreground',
-    },
-  ];
-
-
   return (
     <AdminShell user={user}>
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {cards.map((c) => (
-            <div key={c.label} className="rounded-xl border border-border bg-card p-3 shadow-soft">
-              <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', c.chip)}>
-                <c.icon className="h-4 w-4" />
-              </span>
-              <p className="mt-2 text-2xl font-bold leading-none">{c.value}</p>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                {c.label}
-              </p>
-              <p className="text-[11px] text-muted-foreground">{c.hint}</p>
-            </div>
-          ))}
+        <div className="flex items-end justify-between">
+          <h1 className="text-xl font-bold leading-tight">Today at a glance</h1>
+          <p className="text-xs text-muted-foreground">
+            {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+          </p>
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-2">
-          <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+        {/* KPI strip — one northstar + three drivers. No delta vs yesterday:
+            the overview endpoint does not return yesterday's numbers, and a
+            delta must never be invented. */}
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <KpiCard
+            label="Today's revenue"
+            value={money(stats.todayRevenue)}
+            hint={`${stats.todayOrders} orders · avg ${money(report.averageOrderValue)}`}
+            definition="Total of today's orders, after discounts."
+            northstar
+            sparkline={<RevenueSparkline rows={report.byHour} />}
+          />
+          <KpiCard
+            label="Orders today"
+            value={String(stats.todayOrders)}
+            hint={`${stats.pendingOrders} awaiting confirmation`}
+            definition="Orders placed today, all statuses."
+          />
+          <KpiCard
+            label="Tables occupied"
+            value={`${stats.occupiedTables}/${stats.totalTables}`}
+            hint={`${stats.totalTables - stats.occupiedTables} free right now`}
+            definition="Tables with an open visit right now."
+          />
+          <KpiCard
+            label="Open calls"
+            value={String(stats.openCalls)}
+            hint={stats.openCalls ? 'Needs a waiter now' : 'All clear'}
+            definition="Waiter calls and bill requests still open."
+          />
+        </div>
+
+        <div className="grid gap-3 lg:grid-cols-12">
+          <section className="rounded-xl border border-border bg-card p-4 shadow-soft lg:col-span-8">
             <h2 className="flex items-center gap-2 text-base font-semibold">
               <TrendingUp className="h-4 w-4" /> Revenue by hour (today)
             </h2>
             {report.byHour.length === 0 ? (
               <p className="mt-3 text-xs text-muted-foreground">No sales yet today.</p>
             ) : (
-              <HourBars rows={report.byHour} className="mt-3" tickEvery={6} />
+              <RevenueLineChart rows={report.byHour} className="mt-3 text-muted-foreground" />
             )}
           </section>
 
-          <section className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <section className="rounded-xl border border-border bg-card p-4 shadow-soft lg:col-span-4">
             <h2 className="text-base font-semibold">Top items today</h2>
             {report.topItems.length === 0 ? (
               <p className="mt-3 text-xs text-muted-foreground">Nothing sold yet.</p>
             ) : (
-              <ol className="mt-2 space-y-1.5">
-                {report.topItems.slice(0, 5).map((item, i) => (
-                  <li key={item.name} className="flex items-center gap-2 text-sm">
-                    <span className="w-4 text-xs font-bold text-muted-foreground">{i + 1}</span>
-                    <span className="flex-1 truncate">{item.name}</span>
-                    <span className="text-xs text-muted-foreground">×{item.qty}</span>
-                    <span className="font-semibold">{money(item.revenue)}</span>
-                  </li>
-                ))}
-              </ol>
+              <table className="mt-2 w-full text-sm">
+                <tbody className="divide-y divide-border">
+                  {report.topItems.slice(0, 5).map((item, i) => (
+                    <tr key={item.name} className="min-h-[48px]">
+                      <td className="py-3 pr-2 text-xs font-bold text-muted-foreground">{i + 1}</td>
+                      <td className="py-3 pr-2">{item.name}</td>
+                      <td className="py-3 pr-2 text-right text-xs text-muted-foreground tabular-nums">
+                        ×{item.qty}
+                      </td>
+                      <td className="py-3 text-right font-semibold tabular-nums">{money(item.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
         </div>
@@ -133,6 +126,23 @@ export function AdminOverview({
               Open waiter board →
             </Link>
           </div>
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#7c3aed]" /> Bill
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#b45309]" /> Called
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#854d0e]" /> Order
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#1d4ed8]" /> Seated
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#9ca3af]" /> Free
+            </span>
+          </p>
           <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-10">
             {tables.map((t) => (
               <div

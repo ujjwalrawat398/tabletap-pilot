@@ -12,7 +12,8 @@ import { api } from '@/lib/api-client';
 import { cn, money } from '@/lib/utils';
 import { toCsv } from '@/lib/sanitize';
 import type { StaffUser } from '@/types';
-import { Download, IndianRupee, Receipt, TrendingUp, Users } from 'lucide-react';
+import { Download, Receipt } from 'lucide-react';
+import { KpiCard } from '@/components/admin/KpiCard';
 
 /** Cloud Billing v1 — settled bills + day-end totals by payment mode. */
 type BillRow = {
@@ -147,21 +148,35 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
           </div>
         </section>
 
+        {/* KPI strip — same component as the overview, different metrics.
+            No delta vs a previous period: the report endpoint returns only
+            this range, and a delta must never be invented. */}
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {[
-            { label: 'Revenue', value: money(report.totalRevenue), icon: IndianRupee, chip: 'bg-[#e6f4ea] text-[#137333]' },
-            { label: 'Orders', value: String(report.totalOrders), icon: Receipt, chip: 'bg-[#dbeafe] text-[#1d4ed8]' },
-            { label: 'Avg order', value: money(report.averageOrderValue), icon: TrendingUp, chip: 'bg-[#fef9c3] text-[#854d0e]' },
-            { label: 'Rejected', value: String(report.rejectedOrders), icon: Users, chip: 'bg-secondary text-muted-foreground' },
-          ].map((c) => (
-            <div key={c.label} className="rounded-xl border border-border bg-card p-3 shadow-soft">
-              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${c.chip}`}>
-                <c.icon className="h-4 w-4" />
-              </span>
-              <p className="mt-1.5 text-xl font-bold leading-none">{c.value}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{c.label}</p>
-            </div>
-          ))}
+          <KpiCard
+            label="Revenue"
+            value={money(report.totalRevenue)}
+            hint="In the selected range"
+            definition="Total of all orders in the selected range, after discounts."
+            northstar
+          />
+          <KpiCard
+            label="Orders"
+            value={String(report.totalOrders)}
+            hint={`${report.rejectedOrders} rejected`}
+            definition="Orders placed in the selected range."
+          />
+          <KpiCard
+            label="Avg order"
+            value={money(report.averageOrderValue)}
+            hint="Revenue ÷ orders"
+            definition="Average value of one order in the selected range."
+          />
+          <KpiCard
+            label="Rejected"
+            value={String(report.rejectedOrders)}
+            hint="Not counted in sales"
+            definition="Orders the staff rejected in the selected range."
+          />
         </div>
 
         {/* Cloud Billing v1 — settled bills + day-end totals by payment mode */}
@@ -218,7 +233,7 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
                   <tbody className="divide-y divide-border">
                     {bills.bills.map((b) => (
                       <tr key={b.orderId}>
-                        <td className="py-2 pr-2">
+                        <td className="py-3 pr-2">
                           <button
                             type="button"
                             className="text-left underline-offset-2 hover:underline"
@@ -236,8 +251,8 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
                             )}
                           </button>
                         </td>
-                        <td className="py-2">Table {b.tableNumber}</td>
-                        <td className="py-2 text-right">
+                        <td className="py-3">Table {b.tableNumber}</td>
+                        <td className="py-3 text-right">
                           <Badge
                             variant="outline"
                             className={cn('border-transparent', MODE_TONE[b.paymentMode])}
@@ -247,7 +262,7 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
                         </td>
                         <td
                           className={cn(
-                            'py-2 text-right font-semibold',
+                            'py-3 text-right font-semibold',
                             b.voidedAt && 'text-muted-foreground line-through',
                           )}
                         >
@@ -315,9 +330,9 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
             <tbody className="divide-y divide-border">
               {report.topItems.map((item) => (
                 <tr key={item.name}>
-                  <td className="py-1.5">{item.name}</td>
-                  <td className="py-1.5 text-right">{item.qty}</td>
-                  <td className="py-1.5 text-right font-semibold">{money(item.revenue)}</td>
+                  <td className="py-3">{item.name}</td>
+                  <td className="py-3 text-right">{item.qty}</td>
+                  <td className="py-3 text-right font-semibold">{money(item.revenue)}</td>
                 </tr>
               ))}
               {report.topItems.length === 0 && (
@@ -338,9 +353,9 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
               <tbody className="divide-y divide-border">
                 {report.byDay.map((d) => (
                   <tr key={d.date}>
-                    <td className="py-1.5">{d.date}</td>
-                    <td className="py-1.5 text-right text-xs text-muted-foreground">{d.orders} orders</td>
-                    <td className="py-1.5 text-right font-semibold">{money(d.revenue)}</td>
+                    <td className="py-3">{d.date}</td>
+                    <td className="py-3 text-right text-xs text-muted-foreground">{d.orders} orders</td>
+                    <td className="py-3 text-right font-semibold">{money(d.revenue)}</td>
                   </tr>
                 ))}
                 {report.byDay.length === 0 && (
@@ -358,9 +373,9 @@ export function AdminReports({ user, report }: { user: StaffUser; report: Report
               <tbody className="divide-y divide-border">
                 {report.byTable.map((t) => (
                   <tr key={t.table_number}>
-                    <td className="py-1.5">Table {t.table_number}</td>
-                    <td className="py-1.5 text-right text-xs text-muted-foreground">{t.orders} orders</td>
-                    <td className="py-1.5 text-right font-semibold">{money(t.revenue)}</td>
+                    <td className="py-3">Table {t.table_number}</td>
+                    <td className="py-3 text-right text-xs text-muted-foreground">{t.orders} orders</td>
+                    <td className="py-3 text-right font-semibold">{money(t.revenue)}</td>
                   </tr>
                 ))}
                 {report.byTable.length === 0 && (

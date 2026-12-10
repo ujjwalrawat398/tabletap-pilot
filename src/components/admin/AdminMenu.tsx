@@ -69,6 +69,7 @@ export function AdminMenu({
   const [items, setItems] = React.useState(initialItems);
   const [query, setQuery] = React.useState('');
   const [activeCategory, setActiveCategory] = React.useState<string | 'all'>('all');
+  const [stockFilter, setStockFilter] = React.useState<'all' | 'veg' | 'nonveg' | 'out'>('all');
   const [editingItem, setEditingItem] = React.useState<Item | 'new' | null>(null);
   const [editingCategory, setEditingCategory] = React.useState<Category | 'new' | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
@@ -105,9 +106,19 @@ export function AdminMenu({
 
   const filtered = items.filter((i) => {
     if (activeCategory !== 'all' && i.category_id !== activeCategory) return false;
+    if (stockFilter === 'veg' && !i.is_veg) return false;
+    if (stockFilter === 'nonveg' && i.is_veg) return false;
+    if (stockFilter === 'out' && i.is_available) return false;
     if (!query) return true;
     return i.name.toLowerCase().includes(query.toLowerCase());
   });
+
+  const filtersActive = query !== '' || activeCategory !== 'all' || stockFilter !== 'all';
+  function clearFilters() {
+    setQuery('');
+    setActiveCategory('all');
+    setStockFilter('all');
+  }
 
   const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? '—';
 
@@ -165,6 +176,27 @@ export function AdminMenu({
           >
             + Category
           </button>
+          <span className="mx-1 h-6 w-px shrink-0 bg-border" aria-hidden />
+          {(
+            [
+              { key: 'veg', label: 'Veg' },
+              { key: 'nonveg', label: 'Non-veg' },
+              { key: 'out', label: 'Out of stock' },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setStockFilter(stockFilter === f.key ? 'all' : f.key)}
+              aria-pressed={stockFilter === f.key}
+              className={cn(
+                'min-h-[36px] shrink-0 rounded-lg px-3 text-xs font-semibold',
+                stockFilter === f.key ? 'bg-[hsl(var(--success))] text-white' : 'bg-secondary',
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
 
         {emptyCategories.length > 0 && (
@@ -177,11 +209,23 @@ export function AdminMenu({
 
         <div className="space-y-2">
           {filtered.length === 0 && (
-            <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              {activeCategory === 'all'
-                ? 'No items yet. Add your first dish.'
-                : `No items in ${categoryName(activeCategory)} yet — add an item for this category to appear on the guest menu.`}
-            </p>
+            <div className="rounded-xl border border-dashed border-border p-6 text-center">
+              <p className="text-sm font-semibold text-foreground">
+                {activeCategory === 'all' && stockFilter === 'all' && !query
+                  ? 'No items yet. Add your first dish.'
+                  : 'Nothing matches these filters.'}
+              </p>
+              {activeCategory !== 'all' && stockFilter === 'all' && !query && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {`No items in ${categoryName(activeCategory)} yet — add an item for this category to appear on the guest menu.`}
+                </p>
+              )}
+              {filtersActive && (
+                <Button variant="outline" size="sm" className="mt-3" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              )}
+            </div>
           )}
 
           {filtered.map((item) => {
@@ -208,7 +252,11 @@ export function AdminMenu({
                     <p className="text-[11px] text-muted-foreground">
                       {categoryName(item.category_id)} · {item.prep_minutes} min
                     </p>
-                    <p className="mt-0.5 flex items-center gap-2 text-sm">
+                  </div>
+
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {/* price right-aligned, tabular — the dish table's number column */}
+                    <p className="flex items-center gap-2 text-sm tabular-nums">
                       <span className="font-semibold">{money(Number(item.price))}</span>
                       {hasOffer && (
                         <>
@@ -221,10 +269,15 @@ export function AdminMenu({
                         </>
                       )}
                     </p>
-                  </div>
-
-                  <div className="flex flex-col items-end gap-1">
                     <div className="flex items-center gap-1.5">
+                      {/* status is dot AND word, never colour alone */}
+                      <span
+                        className={cn(
+                          'h-2 w-2 rounded-full',
+                          item.is_available ? 'bg-[hsl(var(--success))]' : 'bg-destructive',
+                        )}
+                        aria-hidden
+                      />
                       <span className="text-[10px] font-semibold text-muted-foreground">
                         {item.is_available ? 'Available' : 'Sold out'}
                       </span>
@@ -652,7 +705,7 @@ function CategoryDialog({
                 value={form.emoji}
                 onChange={(e) => setForm({ ...form, emoji: e.target.value })}
                 className="mt-1 text-center"
-                placeholder="🍛"
+                placeholder="—"
                 maxLength={4}
               />
             </div>
