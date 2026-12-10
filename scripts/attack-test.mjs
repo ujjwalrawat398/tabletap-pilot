@@ -16,6 +16,9 @@
  *   6. CSRF — state-changing POSTs with a foreign Origin header.
  *   7. Rate limit / brute force — login + OTP verify limits.
  *   8. Direct API access — hidden/demo endpoints hit directly.
+ *   9. One-tap demo login — token consumption: made-up / expired /
+ *      reused / non-demo tokens are refused; a valid token signs the
+ *      demo admin in exactly like a normal login.
  *
  * Every check prints PASS (blocked) or FAIL. Exit code 1 on any failure.
  * NOTE: this runs against the demo server only; demo endpoints are
@@ -367,6 +370,52 @@ async function main() {
   check('demo seed-superadmin is gone (404)', d4.status === 404, `status ${d4.status}`);
   const d5 = await call('GET', '/api/staff/me', { headers: { cookie: 'tt_staff=none' } });
   check('empty/garbage cookie on /me is 401', d5.status === 401, `status ${d5.status}`);
+
+  // ============================================================ 9. One-tap demo login
+  console.log('9. One-tap demo login — token consumption');
+  async function mintDemoToken(restaurantId, expiresInSeconds = 60) {
+    return call('POST', '/api/demo/demo-login-token', { body: { restaurantId, expiresInSeconds } });
+  }
+  const loc = (res) => res.headers.get('location') ?? '';
+  const d9a = await call('GET', '/staff/demo-login');
+  check('demo-login without a token redirects to staff login', [303, 307].includes(d9a.status) && loc(d9a).includes('/staff/login'), `status ${d9a.status} loc=${loc(d9a)}`);
+  const d9b = await call('GET', `/staff/demo-login?token=${'A'.repeat(43)}`);
+  check('demo-login with a made-up token redirects to staff login', [303, 307].includes(d9b.status) && loc(d9b).includes('/staff/login'), `status ${d9b.status}`);
+  const d9c = await call('GET', `/staff/demo-login?token=${encodeURIComponent(`' OR '1'='1`)}`);
+  check('demo-login with an SQLi token redirects (no 500)', [303, 307].includes(d9c.status), `status ${d9c.status}`);
+
+  // valid token → signed in as the demo admin, exactly like a normal login
+  const minted = await mintDemoToken(restaurantA);
+  check('test endpoint mints a token for Spice Route', minted.status === 200 && Boolean(minted.json.data?.token), `status ${minted.status} ${minted.json.error ?? ''}`);
+  const demoJar = jar();
+  const d9d = await call('GET', `/staff/demo-login?token=${minted.json.data?.token}`, { cookies: demoJar });
+  check('valid demo token redirects to the admin overview', [303, 307].includes(d9d.status) && loc(d9d).endsWith('/admin/overview'), `status ${d9d.status} loc=${loc(d9d)}`);
+  check('valid demo token sets the staff cookie', Boolean(demoJar.get('tt_staff')), `cookie=${(demoJar.get('tt_staff') ?? '').slice(0, 12)}…`);
+  const d9e = await call('GET', '/api/admin/overview', { cookies: demoJar });
+  check(
+    'demo-token session is the demo admin on Spice Route',
+    d9e.status === 200 && d9e.json.data?.user?.email === 'admin@spiceroute.test' && d9e.json.data?.user?.restaurant_id === restaurantA,
+    `status ${d9e.status} email=${d9e.json.data?.user?.email}`,
+  );
+  const d9f = await call('GET', '/admin/overview', { cookies: demoJar });
+  check('demo-token session opens the overview page', d9f.status === 200, `status ${d9f.status}`);
+
+  // reuse → rejected
+  const d9g = await call('GET', `/staff/demo-login?token=${minted.json.data?.token}`, { cookies: jar() });
+  check('the same token used twice is rejected', [303, 307].includes(d9g.status) && loc(d9g).includes('/staff/login'), `status ${d9g.status}`);
+
+  // expired → rejected
+  const mintedExpired = await mintDemoToken(restaurantA, -60);
+  const d9h = await call('GET', `/staff/demo-login?token=${mintedExpired.json.data?.token}`, { cookies: jar() });
+  check('an expired demo token is rejected', [303, 307].includes(d9h.status) && loc(d9h).includes('/staff/login'), `status ${d9h.status}`);
+
+  // non-demo restaurant → rejected, and no session is created
+  const mintedB = await mintDemoToken(restaurantB);
+  check('test endpoint mints a token for restaurant B', mintedB.status === 200 && Boolean(mintedB.json.data?.token), `status ${mintedB.status}`);
+  const bJar = jar();
+  const d9i = await call('GET', `/staff/demo-login?token=${mintedB.json.data?.token}`, { cookies: bJar });
+  check('a token for a non-demo restaurant is rejected', [303, 307].includes(d9i.status) && loc(d9i).includes('/staff/login'), `status ${d9i.status}`);
+  check('rejected non-demo token sets no staff cookie', !bJar.get('tt_staff'));
 
   console.log('\n────────────────────────────────────────────────────');
   console.log(`  ${pass} passed · ${fail} failed`);
