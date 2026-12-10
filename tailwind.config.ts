@@ -35,12 +35,47 @@ export default {
         },
         shimmer: { '100%': { transform: 'translateX(100%)' } },
         'slide-up': { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },
+        // Professional motion system (UX-animation research, 2026-12-10):
+        // micro 150–250ms, state 200–300ms, drawer 250–400ms, success 300–500ms.
+        // Ease-out for entering, never linear, never bounce on money/status/error.
+        'dish-wobble': {
+          '0%': { transform: 'rotate(0deg)' },
+          '30%': { transform: 'rotate(-7deg)' },
+          '60%': { transform: 'rotate(4deg)' },
+          '100%': { transform: 'rotate(0deg)' },
+        },
+        'order-in': {
+          from: { opacity: '0', transform: 'translateY(-6px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
+        'shake-once': {
+          '0%, 100%': { transform: 'translateX(0)' },
+          '20%': { transform: 'translateX(-6px)' },
+          '40%': { transform: 'translateX(6px)' },
+          '60%': { transform: 'translateX(-4px)' },
+          '80%': { transform: 'translateX(4px)' },
+        },
+        'check-pop': {
+          '0%': { transform: 'scale(.6)' },
+          '60%': { transform: 'scale(1.08)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        'badge-pop': {
+          '0%': { transform: 'scale(1)' },
+          '50%': { transform: 'scale(1.35)' },
+          '100%': { transform: 'scale(1)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in .25s ease-out both',
         'pulse-ring': 'pulse-ring 1.6s ease-out infinite',
         shimmer: 'shimmer 1.6s infinite',
         'slide-up': 'slide-up .25s cubic-bezier(.32,.72,0,1) both',
+        'dish-wobble': 'dish-wobble .3s ease-out both',
+        'order-in': 'order-in .25s ease-out both',
+        'shake-once': 'shake-once .3s ease-out both',
+        'check-pop': 'check-pop .3s ease-out both',
+        'badge-pop': 'badge-pop .2s ease-out both',
       },
     },
   },
