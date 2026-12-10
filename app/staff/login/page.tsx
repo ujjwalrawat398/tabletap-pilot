@@ -7,9 +7,14 @@ import { LoginForm } from '@/components/staff/LoginForm';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Staff sign in' };
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const user = await getStaffUser();
   if (user) redirect(STAFF_HOME[user.role]);
+  const params = await searchParams;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
@@ -22,6 +27,11 @@ export default async function LoginPage() {
           Waiter, kitchen and admin access. Guests do not need an account.
         </p>
       </div>
+      {params.error === 'demo' ? (
+        <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+          That demo sign-in link didn&apos;t work. Please sign in with your email and password.
+        </p>
+      ) : null}
       <LoginForm />
       <p className="mt-6 text-center text-sm text-muted-foreground">
         New restaurant?{' '}
