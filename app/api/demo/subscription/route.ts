@@ -5,6 +5,7 @@ import { db } from '@/server/db';
 import { demoAllowed } from '@/server/demo-gate';
 import { createStaffAccount, AuthError } from '@/server/auth';
 import { effectiveStatus } from '@/server/subscription';
+import { createTable } from '@/server/repos/service';
 import {
   createRestaurantSchema,
   extendPlanSchema,
@@ -27,9 +28,77 @@ export const dynamic = 'force-dynamic';
  * a real Postgres database and needs DEMO_MODE=on, so a live deploy can
  * never gain or lose a restaurant through this route.
  *
- * POST /api/demo/subscription { op: 'create' | 'set-status' | 'extend' | 'list', ... }
+ * POST /api/demo/subscription { op: 'create' | 'set-status' | 'extend' | 'list'
+ *   | 'approve' | 'reject' | 'table', ... }
+ *
+ * approve / reject mirror what the super admin does in the SEPARATE admin
+ * app, so the signup suite can prove the pending gate end to end here.
+ * table creates one table for a restaurant so the suite can drive the
+ * guest flow (a pending owner cannot log in to create one).
  */
-const opSchema = z.object({ op: z.enum(['create', 'set-status', 'extend', 'list']) });
+const opSchema = z.object({
+  op: z.enum(['create', 'set-status', 'extend', 'list', 'approve', 'reject', 'table']),
+});
+
+const approvalOpSchema = z.object({ restaurantId: uuidSchema });
+
+const tableOpSchema = z.object({
+  restaurantId: uuidSchema,
+  number: z.number().int().min(1).max(999).default(1),
+});
+
+async function approveRestaurant(restaurantId: string) {
+  const row = await db.one<{ id: string; approval_status: string }>(
+    `select id, approval_status from restaurants where id = $1`,
+    [restaurantId],
+  );
+  if (!row) throw new AuthError('Restaurant not found.', 404);
+  if (row.approval_status !== 'pending') {
+    throw new AuthError('Only a pending signup can be approved.', 409);
+  }
+  await db.query(
+    `update restaurants
+        set approval_status = 'approved', subscription_status = 'active', is_active = true,
+            plan_started_at = now(),
+            plan_ends_at = now() + interval '12 months',
+            updated_at = now()
+      where id = $1`,
+    [restaurantId],
+  );
+  return { status: 'approved' as const };
+}
+
+async function rejectRestaurant(restaurantId: string) {
+  const row = await db.one<{ id: string; approval_status: string }>(
+    `select id, approval_status from restaurants where id = $1`,
+    [restaurantId],
+  );
+  if (!row) throw new AuthError('Restaurant not found.', 404);
+  if (row.approval_status !== 'pending') {
+    throw new AuthError('Only a pending signup can be rejected.', 409);
+  }
+  // Staff rows, orders, tables and everything else cascade off the
+  // restaurant row, so the rejected signup leaves nothing behind.
+  await db.query(`delete from restaurants where id = $1`, [restaurantId]);
+  return { status: 'rejected' as const };
+}
+
+async function createDemoTable(input: z.infer<typeof tableOpSchema>) {
+  const row = await db.one<{ id: string }>(`select id from restaurants where id = $1`, [
+    input.restaurantId,
+  ]);
+  if (!row) throw new AuthError('Restaurant not found.', 404);
+  const tableId = await createTable(input.restaurantId, {
+    number: input.number,
+    label: `Table ${input.number}`,
+    seats: 4,
+    isActive: true,
+  });
+  const code = await db.one<{ table_code: string }>(`select table_code from tables where id = $1`, [
+    tableId,
+  ]);
+  return { tableId, tableCode: code?.table_code ?? null };
+}
 
 async function listRestaurants() {
   const rows = await db.query<any>(
@@ -158,6 +227,18 @@ export async function POST(req: Request) {
       case 'extend': {
         const body = extendPlanSchema.parse(raw);
         return NextResponse.json({ ok: true, data: await extendPlan(body) });
+      }
+      case 'approve': {
+        const body = approvalOpSchema.parse(raw);
+        return NextResponse.json({ ok: true, data: await approveRestaurant(body.restaurantId) });
+      }
+      case 'reject': {
+        const body = approvalOpSchema.parse(raw);
+        return NextResponse.json({ ok: true, data: await rejectRestaurant(body.restaurantId) });
+      }
+      case 'table': {
+        const body = tableOpSchema.parse(raw);
+        return NextResponse.json({ ok: true, data: await createDemoTable(body) });
       }
       default:
         return jsonError('Unknown op', 404);
