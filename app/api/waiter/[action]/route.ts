@@ -11,7 +11,13 @@ import {
   otpRaiseSchema,
   uuidSchema,
 } from '@/lib/validation';
-import { getKitchenOrders, getPendingOrders, updateOrderStatus } from '@/server/repos/orders';
+import {
+  getKitchenOrders,
+  getPendingOrders,
+  updateOrderStatus,
+} from '@/server/repos/orders';
+import { getBill, settleOrder, voidOrder } from '@/server/repos/billing';
+import { settleSchema, voidBillSchema } from '@/lib/validation';
 import {
   getOpenCalls,
   getTableDetail,
@@ -78,6 +84,15 @@ export async function GET(req: Request, props: { params: Promise<{ action: strin
             )
           : [];
         return NextResponse.json({ ok: true, data: { ...detail, fullOrders: orders } });
+      }
+
+      /** Cloud Billing v1: full bill (invoice lines, GST breakup) for one order. */
+      case 'bill': {
+        const url = new URL(req.url);
+        const orderId = uuidSchema.parse(url.searchParams.get('id'));
+        const bill = await getBill(user.restaurant_id, orderId);
+        if (!bill) return jsonError('Bill not found.', 404);
+        return NextResponse.json({ ok: true, data: bill });
       }
 
       default:
@@ -207,6 +222,46 @@ export async function POST(req: Request, props: { params: Promise<{ action: stri
         const body = await parseBody(req, z.object({ callId: uuidSchema }));
         await handleCall(user.restaurant_id, body.callId, user.user_id);
         return NextResponse.json({ ok: true, data: { handled: true } });
+      }
+
+      /**
+       * Cloud Billing v1 — settle: mark a ready/served order paid and issue
+       * its invoice number. The order status does not change; only the
+       * payment record (invoice no, mode, settled time) is added.
+       */
+      case 'settle': {
+        const body = await parseBody(req, settleSchema);
+        const result = await settleOrder(user.restaurant_id, body.orderId, body.paymentMode);
+        await auditLog({
+          restaurantId: user.restaurant_id,
+          actorId: user.user_id,
+          actorEmail: user.email,
+          action: 'order.settle',
+          entity: 'orders',
+          entityId: body.orderId,
+          meta: { invoiceNo: result.invoiceNo, paymentMode: body.paymentMode },
+        });
+        return NextResponse.json({ ok: true, data: result });
+      }
+
+      /**
+       * Cloud Billing v1 — void: a settled bill is never edited. A wrong
+       * bill is voided with a reason; its invoice number stays on the
+       * record and out of sales totals, so the series never reuses a number.
+       */
+      case 'void': {
+        const body = await parseBody(req, voidBillSchema);
+        const result = await voidOrder(user.restaurant_id, body.orderId, body.reason);
+        await auditLog({
+          restaurantId: user.restaurant_id,
+          actorId: user.user_id,
+          actorEmail: user.email,
+          action: 'order.void',
+          entity: 'orders',
+          entityId: body.orderId,
+          meta: { invoiceNo: result.invoiceNo, reason: body.reason },
+        });
+        return NextResponse.json({ ok: true, data: result });
       }
 
       case 'close-session': {
