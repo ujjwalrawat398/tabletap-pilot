@@ -227,7 +227,7 @@ export async function deleteTable(restaurantId: string, tableId: string) {
 
 export async function getTablesWithCodes(restaurantId: string) {
   return db.query<any>(
-    `select id, number, label, zone, table_code from tables
+    `select id, number, label, zone, seats, is_active, table_code from tables
       where restaurant_id = $1 and is_active order by number`,
     [restaurantId],
   );
