@@ -28,10 +28,13 @@ export function AdminFeedback({ user, feedback: initial }: { user: StaffUser; fe
   const [filter, setFilter] = React.useState<(typeof FILTERS)[number]>('new');
 
   async function setStatus(row: FeedbackRow, status: FeedbackRow['status']) {
+    const before = row.status;
     setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, status } : r)));
     try {
       await api.post('/api/admin/feedback-status', { id: row.id, status });
     } catch (err) {
+      // the server still has the old status — roll the row back so the screen never lies
+      setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, status: before } : r)));
       push(err instanceof Error ? err.message : 'Could not update', 'error');
     }
   }

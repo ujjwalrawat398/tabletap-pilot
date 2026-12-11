@@ -17,6 +17,8 @@ type TableRow = {
   number: number;
   label: string | null;
   zone: string | null;
+  seats: number;
+  is_active: boolean;
   table_code: string;
 };
 
@@ -257,7 +259,13 @@ function TableDialog({
   React.useEffect(() => {
     if (table === 'new') setForm({ number: 1, label: '', seats: 4, zone: '', isActive: true });
     else if (table)
-      setForm({ number: table.number, label: table.label ?? '', seats: 4, zone: table.zone ?? '', isActive: true });
+      setForm({
+        number: table.number,
+        label: table.label ?? '',
+        seats: table.seats,
+        zone: table.zone ?? '',
+        isActive: table.is_active,
+      });
   }, [table]);
 
   async function save() {

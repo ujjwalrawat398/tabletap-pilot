@@ -389,6 +389,11 @@ function ResetPasswordDialog({
   const [password, setPassword] = React.useState('');
   const [busy, setBusy] = React.useState(false);
 
+  // never carry a typed password from one staff member to the next
+  React.useEffect(() => {
+    setPassword('');
+  }, [staff]);
+
   async function save() {
     if (!staff) return;
     setBusy(true);
