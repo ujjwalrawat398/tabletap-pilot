@@ -653,7 +653,15 @@ export function WaiterBoard({
       </main>
 
       {/* reject dialog */}
-      <Dialog open={Boolean(rejecting)} onOpenChange={(o) => !o && setRejecting(null)}>
+      <Dialog
+        open={Boolean(rejecting)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setRejecting(null);
+            setReason('');
+          }
+        }}
+      >
         <DialogContent title="Reject this order?" description="The guest will see your reason.">
           <Textarea
             value={reason}
