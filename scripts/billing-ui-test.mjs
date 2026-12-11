@@ -267,9 +267,15 @@ async function main() {
     await page2.goto(`${BASE}/admin/reports`, { waitUntil: 'networkidle' });
     await page2.getByText('Bills', { exact: true }).waitFor({ timeout: 10000 });
     check('reports Bills section renders', (await page2.getByText('Bills', { exact: true }).count()) === 1);
+    // The by-mode total chips render as "Cash · 0" / "UPI · 1" / "Card · 2"
+    // even with no bills in range — assert the chips themselves, not a mode
+    // badge on some listed bill. (The latter made this check depend on which
+    // suites ran before it: /api/demo/reset in attack/QA/edge/games wipes
+    // all orders, and this test only ever settles Cash.)
     check('by-mode totals visible',
-      (await page2.getByText('Cash', { exact: true }).count()) >= 1 &&
-        (await page2.getByText('UPI', { exact: true }).count()) >= 1);
+      (await page2.getByText(/^Cash · \d+$/).count()) >= 1 &&
+        (await page2.getByText(/^UPI · \d+$/).count()) >= 1 &&
+        (await page2.getByText(/^Card · \d+$/).count()) >= 1);
     await checkNoOverflow(page2, 'reports 1280px');
 
     // Tap the voided bill -> reprint dialog opens.
